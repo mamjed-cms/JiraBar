@@ -56,7 +56,7 @@ Practical guidance for AI agents working on JiraBar.
 - Test command (same, with `test`). Tests use Swift Testing (`import Testing`) in `jiraBarTests/`.
   - The test target is hostless (no `TEST_HOST`): the app never launches. It compiles `JiraBar/Core/` directly, so anything that needs testing without AppKit/Alamofire/Defaults belongs in `Core/`.
 - Minimum macOS is 26.0, set once at project level (do not add target-level overrides).
-- CI (`.github/workflows/build.yml`, runner `macos-26`) selects the newest installed Xcode first, because Alamofire 5.12.x declares swift-tools-version 6.4+ and the runner's default Xcode (Swift 6.2) cannot resolve it.
+- CI (`.github/workflows/build.yml`, runner `macos-26`) uses the runner's default Xcode (macOS 26 SDK, Swift 6.2) and prints `xcodebuild -version` and `swift --version`. Alamofire 5.12.x ships a Swift 6.2 manifest, so no newer toolchain is needed.
 - UI is not covered by tests. Manually verify:
   1. Menu bar icon appears and refreshes on interval
   2. Preferences save and reload correctly for Cloud and Server modes

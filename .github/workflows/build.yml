@@ -17,11 +17,6 @@ jobs:
         with:
           persist-credentials: false
 
-      # Alamofire 5.12.x declares swift-tools-version 6.4+, which the runner's default Xcode
-      # (Swift 6.2) cannot resolve, so select the newest Xcode installed on the image.
-      - name: Select newest Xcode
-        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
-
       - name: Show toolchain versions
         run: |
           xcodebuild -version
