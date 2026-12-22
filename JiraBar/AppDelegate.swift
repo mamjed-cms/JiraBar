@@ -137,7 +137,7 @@ extension AppDelegate {
             self.menu.addItem(createNewItem)
             
             self.menu.addItem(.separator())
-            self.menu.addItem(withTitle: "Preferences...", action: #selector(self.openPreferencesWindow), keyEquivalent: "")
+            self.menu.addItem(withTitle: "Preferences...", action: #selector(self.openPreferencesWindow), keyEquivalent: ",")
             self.menu.addItem(withTitle: "About JiraBar", action: #selector(self.openAboutWindow), keyEquivalent: "")
             self.menu.addItem(withTitle: "Quit", action: #selector(self.quit), keyEquivalent: "")
         }
