@@ -73,8 +73,13 @@ extension AppDelegate {
         newTimer.fire()
     }
     
+    /// The "Refresh" menu item: a user-initiated refresh always reports a failure.
     @objc
-    func refreshMenu() {
+    func manualRefresh(_ sender: Any?) {
+        refreshMenu(userInitiated: true)
+    }
+
+    func refreshMenu(userInitiated: Bool = false) {
         logger.debug("Refreshing menu")
         refreshGeneration += 1
         let generation = refreshGeneration
@@ -92,7 +97,9 @@ extension AppDelegate {
                 self.hasLoadedOnce = true
                 self.notificationGate.recordSuccess()
             case .failure(let error):
-                if self.notificationGate.shouldNotify(message: error.localizedDescription, generation: generation) {
+                // Always record in the gate so later timer refreshes don't repeat this message.
+                let gateAllows = self.notificationGate.shouldNotify(message: error.localizedDescription, generation: generation)
+                if gateAllows || userInitiated {
                     sendNotification(body: error.localizedDescription)
                 }
                 // Keep the previous menu and count; only the very first failed load shows an empty menu.
@@ -163,7 +170,7 @@ extension AppDelegate {
         }
         
         items.append(.separator())
-        let refreshItem = NSMenuItem(title: "Refresh", action: #selector(self.refreshMenu), keyEquivalent: "")
+        let refreshItem = NSMenuItem(title: "Refresh", action: #selector(self.manualRefresh(_:)), keyEquivalent: "")
         refreshItem.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: "Refresh")
         items.append(refreshItem)
         
