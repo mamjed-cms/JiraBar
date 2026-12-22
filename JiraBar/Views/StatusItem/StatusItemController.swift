@@ -38,6 +38,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
     private var isTrackingMenu = false
     /// Set while one container closes to open the other, so no hand-back runs in between.
     private var isSwitching = false
+    /// A transient popover closes on the mouse-down of a status item click; the mouse-up must not reopen it.
+    private var popoverClosedAt: Date?
 
     init(statusItem: NSStatusItem, delegate: StatusItemControllerDelegate) {
         self.statusItem = statusItem
@@ -92,6 +94,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
             showSecondaryMenu()
         } else if popover?.isShown == true {
             popover?.performClose(nil)
+        } else if let closedAt = popoverClosedAt, Date.now.timeIntervalSince(closedAt) < 0.4 {
+            popoverClosedAt = nil
         } else {
             showPopover()
         }
@@ -131,6 +135,10 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
         NSApp.activate()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         didOpen()
+    }
+
+    func popoverWillClose(_ notification: Notification) {
+        popoverClosedAt = .now
     }
 
     func popoverDidClose(_ notification: Notification) {

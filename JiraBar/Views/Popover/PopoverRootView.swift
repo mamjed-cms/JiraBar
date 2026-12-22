@@ -53,7 +53,7 @@ struct PopoverRootView<Model: PopoverModel>: View {
                 SyncRail(rail: rail, perform: model.perform)
                 Divider()
             }
-            IssueDetailView(model: model, detail: summary.detail, selection: summary.selection)
+            IssueDetailView(model: model, detail: summary.detail)
             Divider()
             if summary.showsList {
                 FindField(text: $model.findText, anchors: model.anchors)

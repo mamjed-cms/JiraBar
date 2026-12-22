@@ -6,7 +6,6 @@ import SwiftUI
 struct IssueDetailView<Model: PopoverModel>: View {
     let model: Model
     let detail: DetailContent
-    let selection: RowID?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
