@@ -29,6 +29,12 @@ import Testing
         #expect(e.serverSearchURL?.absoluteString == "https://jira.example.com/rest/api/2/search")
     }
 
+    @Test func serverTransitionsAndCreateIssue() {
+        let e = server("https://jira.example.com/")
+        #expect(e.transitionsURL(issueKey: "SRV-7")?.absoluteString == "https://jira.example.com/rest/api/2/issue/SRV-7/transitions")
+        #expect(e.createIssueURL?.absoluteString == "https://jira.example.com/secure/CreateIssue!default.jspa")
+    }
+
     @Test func serverContextPathIsKept() {
         let e = server("http://host:8080/jira/")
         #expect(e.searchURL?.absoluteString == "http://host:8080/jira/rest/api/2/search")
