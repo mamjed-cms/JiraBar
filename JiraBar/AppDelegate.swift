@@ -210,7 +210,7 @@ extension AppDelegate {
     
     @objc
     func openSearchResults() {
-        guard let url = jiraClient.endpoints.searchResultsURL(jql: jql) else {
+        guard let url = jiraClient.endpoints.searchResultsURL(jql: DefaultQuery.effective(jql)) else {
             logger.error("Invalid Jira configuration, cannot open search results")
             sendNotification(body: "Invalid Jira configuration")
             return

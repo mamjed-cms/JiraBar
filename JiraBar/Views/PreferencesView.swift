@@ -190,7 +190,7 @@ private struct QuerySection: View {
     @Binding var refreshRate: Int
 
     var body: some View {
-        TextField("JQL Query:", text: $jql)
+        TextField("JQL Query:", text: $jql, prompt: Text(DefaultQuery.myOpenIssues))
             .textFieldStyle(.roundedBorder)
         Text("Use advanced search in Jira to create a JQL query and then paste it here.")
             .font(.footnote)

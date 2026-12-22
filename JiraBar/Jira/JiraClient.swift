@@ -73,7 +73,7 @@ public class JiraClient {
             return
         }
         let parameters: [String: any Sendable] = [
-            "jql": jql,
+            "jql": DefaultQuery.effective(jql),
             "fields": "id,assignee,summary,status,issuetype,project",
             "expand": "transitions",
             "maxResults": maxResults
