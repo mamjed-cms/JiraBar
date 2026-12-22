@@ -101,17 +101,15 @@ extension AppDelegate {
                         }
                         issueItem.representedObject = self.jiraClient.endpoints.browseURL(issueKey: issue.key)
                         
-                        self.jiraClient.getTransitionsByIssueKey(issueKey: issue.key) { transitions in
-                            if !transitions.isEmpty {
-                                let transitionsMenu = NSMenu()
-                                issueItem.submenu = transitionsMenu
-                                let header = NSMenuItem(title: "Transition to...", action: nil, keyEquivalent: "")
-                                transitionsMenu.addItem(header)
-                                for transition in transitions {
-                                    let transitionItem = NSMenuItem(title: transition.name, action: #selector(self.transitionIssue), keyEquivalent: "")
-                                    transitionItem.representedObject = [issue.key, transition.id]
-                                    transitionsMenu.addItem(transitionItem)
-                                }
+                        if let transitions = issue.transitions, !transitions.isEmpty {
+                            let transitionsMenu = NSMenu()
+                            issueItem.submenu = transitionsMenu
+                            let header = NSMenuItem(title: "Transition to...", action: nil, keyEquivalent: "")
+                            transitionsMenu.addItem(header)
+                            for transition in transitions {
+                                let transitionItem = NSMenuItem(title: transition.name, action: #selector(self.transitionIssue), keyEquivalent: "")
+                                transitionItem.representedObject = [issue.key, transition.id]
+                                transitionsMenu.addItem(transitionItem)
                             }
                         }
                         

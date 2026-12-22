@@ -11,10 +11,13 @@ struct JiraResponse: Codable {
 struct Issue: Codable {
     var key: String
     var fields: Fields
+    /// Present when the search is requested with `expand=transitions`.
+    var transitions: [Transition]?
     
     enum CodingKeys: String, CodingKey {
         case key
         case fields
+        case transitions
     }
 }
 
@@ -73,14 +76,6 @@ struct User: Codable {
 //
 // MARK: transitions
 //
-struct TransitionsResponse: Codable {
-    var transitions: [Transition]
-    
-    enum CodingKeys: String, CodingKey {
-        case transitions
-    }
-}
-
 struct Transition: Codable {
     var name: String
     var id: String

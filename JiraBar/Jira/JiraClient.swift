@@ -68,6 +68,7 @@ public class JiraClient {
         let parameters: [String: any Sendable] = [
             "jql": jql,
             "fields": "id,assignee,summary,status,issuetype,project",
+            "expand": "transitions",
             "maxResults": maxResults
         ]
 
@@ -81,29 +82,6 @@ public class JiraClient {
                     case .failure(let error):
                         logger.error("Request failed: \(error.localizedDescription, privacy: .private)")
                         completion(JiraResponse())
-                        sendNotification(body: error.localizedDescription)
-                    }
-                }
-            }
-    }
-    
-    func getTransitionsByIssueKey(issueKey: String, completion: @escaping @MainActor @Sendable ([Transition]) -> Void) -> Void {
-        guard let url = endpoints.transitionsURL(issueKey: issueKey) else {
-            reportInvalidConfiguration("transitions URL")
-            completion([Transition]())
-            return
-        }
-
-        AF.request(url, method: .get, parameters: nil, headers: authHeaders())
-            .validate(statusCode: 200..<300)
-            .responseDecodable(of: TransitionsResponse.self, queue: .main) { response in
-                MainActor.assumeIsolated {
-                    switch response.result {
-                    case .success(let response):
-                        completion(response.transitions)
-                    case .failure(let error):
-                        logger.error("Request failed: \(error.localizedDescription, privacy: .private)")
-                        completion([Transition]())
                         sendNotification(body: error.localizedDescription)
                     }
                 }

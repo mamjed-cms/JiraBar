@@ -52,11 +52,39 @@ import Testing
         #expect(response.isLast == true)
     }
 
-    @Test func transitions() throws {
-        let json = #"{"expand": "transitions", "transitions": [{"id": "11", "name": "Start", "to": {"name": "In Progress"}}, {"id": "21", "name": "Done"}]}"#
-        let response = try decoder.decode(TransitionsResponse.self, from: Data(json.utf8))
-        #expect(response.transitions.map(\.id) == ["11", "21"])
-        #expect(response.transitions.map(\.name) == ["Start", "Done"])
+    @Test func cloudSearchWithTransitions() throws {
+        let json = """
+        {"isLast": true, "issues": [
+          {"id": "1", "key": "AB-1", "expand": "operations,transitions", "fields": {
+            "summary": "S", "status": {"name": "To Do"}, "issuetype": {"name": "Bug"}, "project": {"name": "P"}},
+           "transitions": [{"id": "11", "name": "Start", "to": {"name": "In Progress"}}, {"id": "21", "name": "Done"}]}]}
+        """
+        let response = try decoder.decode(JiraResponse.self, from: Data(json.utf8))
+        let issue = try #require(response.issues?.first)
+        #expect(issue.transitions?.map(\.id) == ["11", "21"])
+        #expect(issue.transitions?.map(\.name) == ["Start", "Done"])
+    }
+
+    @Test func serverSearchWithTransitions() throws {
+        let json = """
+        {"expand": "schema,names", "startAt": 0, "maxResults": 50, "total": 1, "issues": [
+          {"expand": "operations,transitions", "id": "10", "key": "SRV-1", "fields": {
+            "summary": "S", "status": {"name": "Open"}, "issuetype": {"name": "Task"}, "project": {"name": "P"}},
+           "transitions": [{"id": "5", "name": "Resolve Issue", "opsbarSequence": 10}]}]}
+        """
+        let response = try decoder.decode(JiraResponse.self, from: Data(json.utf8))
+        let issue = try #require(response.issues?.first)
+        #expect(issue.transitions?.map(\.id) == ["5"])
+        #expect(issue.transitions?.first?.name == "Resolve Issue")
+    }
+
+    @Test func issueWithoutTransitions() throws {
+        let json = """
+        {"issues": [{"key": "A-1", "fields": {"summary": "S", "status": {"name": "Open"},
+          "issuetype": {"name": "Task"}, "project": {"name": "P"}}}]}
+        """
+        let response = try decoder.decode(JiraResponse.self, from: Data(json.utf8))
+        #expect(response.issues?.first?.transitions == nil)
     }
 
     @Test func latestRelease() throws {
