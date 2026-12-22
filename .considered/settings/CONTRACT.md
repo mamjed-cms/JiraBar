@@ -14,16 +14,18 @@ QUESTIONS:
 ZONES:
   S "Is JiraBar syncing?" :: Q1,Q5 :: E1,E2,E3
   C "Your Jira site and sign-in" :: Q2,Q3,Q8 :: E4,E5,E6
-  Q "Which issues, and how often" :: Q4,Q6,Q7 :: E7,E8,E9
+  Q "Which issues, and how often" :: Q4,Q6,Q7 :: E7,E8,E9,E10
 HIERARCHY:
   P0 E1 - the connection judgment is the only thing that tells the developer they can close the window, and every field exists to change it
   P1 E4, E5, E7
   P2 E2, E3, E8, E9
-  P3 E6
+  P3 E6, E10
   P4 chrome: window title, close button, section headers, field footnotes
 ACTIONS:
   S1 primary "Check connection" safe
   S2 tertiary "Get API token" safe
   S2 tertiary "Preview in Jira" safe
-DELETED:    centered form with spacers - the grouped form is the system settings layout; icon-only Test result - replaced by a text judgment with a time; Preferences window title - macOS names this window App Name Settings
+  S2 tertiary "Presets" safe
+  S2 overflow "Replace Query" destructive
+DELETED:    centered form with spacers - the grouped form is the system settings layout; icon-only Test result - replaced by a text judgment with a time; Preferences window title - macOS names this window App Name Settings; an empty query as a setup problem - an empty query runs My open issues (OD-Q7)
 ROLL:       exception-feed, overview-and-drill, status-first, bbc-ceefax-level-one, cns-ghj4ft77/0
