@@ -20,11 +20,11 @@ enum JiraAuthKind: Hashable, Sendable {
     var instance: JiraInstanceType { self == .cloudToken ? .cloud : .server }
 }
 
-/// A part of the configuration that is missing (§3 Unconfigured).
+/// A part of the configuration that is missing (§3 Unconfigured). An empty query is not missing: it
+/// means "my open issues" (owner decision OD-Q7, `DefaultQuery`).
 enum MissingPart: Hashable, Sendable, CaseIterable {
     case site
     case credential
-    case query
 }
 
 /// Whether JiraBar has what it needs to search.
@@ -39,8 +39,7 @@ enum ConfigurationStatus: Hashable, Sendable {
         instance: JiraInstanceType,
         orgName: String,
         jiraHost: String,
-        hasCredential: Bool,
-        jql: String
+        hasCredential: Bool
     ) -> ConfigurationStatus {
         var missing: [MissingPart] = []
         switch instance {
@@ -53,7 +52,6 @@ enum ConfigurationStatus: Hashable, Sendable {
             if host.isEmpty || host == placeholderHost { missing.append(.site) }
         }
         if !hasCredential { missing.append(.credential) }
-        if jql.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { missing.append(.query) }
         return missing.isEmpty ? .ready : .missing(missing)
     }
 }

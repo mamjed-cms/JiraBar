@@ -41,8 +41,8 @@ struct PopoverSummaryPrecedenceTests {
     }
 
     @Test func unconfiguredIsLevelTwoWithExclamation() {
-        let summary = TestPopover.summary(nil, configuration: .missing([.site, .credential, .query]))
-        #expect(summary.condition == .unconfigured([.site, .credential, .query]))
+        let summary = TestPopover.summary(nil, configuration: .missing([.site, .credential]))
+        #expect(summary.condition == .unconfigured([.site, .credential]))
         #expect(summary.statusItem.showsExclamation)
         #expect(summary.statusItem.isDimmed == false)
         #expect(summary.rail == nil)
@@ -196,7 +196,7 @@ struct PopoverSummaryPrecedenceTests {
 
     @Test func everyStatementNamesOneDefaultButtonOrNone() {
         let summaries = [
-            TestPopover.summary(nil, configuration: .missing([.query])),
+            TestPopover.summary(nil, configuration: .missing([.credential])),
             TestPopover.summary([]),
             TestPopover.summary(nil, failure: .hostUnreachable),
             TestPopover.summary(issues, identity: .checking(failures: 0)),

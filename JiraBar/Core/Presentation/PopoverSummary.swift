@@ -431,7 +431,6 @@ private struct Builder {
         let focus: SettingsFocus? = switch missing.first {
         case .site?: .site
         case .credential?: .credential
-        case .query?: .query
         case nil: nil
         }
         return DetailStatement(

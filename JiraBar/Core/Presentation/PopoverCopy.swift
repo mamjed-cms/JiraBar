@@ -273,7 +273,6 @@ enum PopoverCopy {
                 case .serverToken: "a personal access token"
                 case .serverPassword: "your username and password"
                 }
-            case .query: "a query"
             }
         }
         return "Add \(parts.formatted(.list(type: .and).locale(Locale(identifier: "en_US")))) in Settings."

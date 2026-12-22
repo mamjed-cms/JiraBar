@@ -16,6 +16,13 @@ struct RouteTests {
             == "https://acme.atlassian.net/secure/CreateIssue!default.jspa")
     }
 
+    @Test func emptyQueryOpensMyOpenIssues() {
+        let empty = Route.searchResults.url(endpoints: cloud, jql: " ")
+        let defaultQuery = Route.searchResults.url(endpoints: cloud, jql: DefaultQuery.myOpenIssues)
+        #expect(empty != nil)
+        #expect(empty == defaultQuery)
+    }
+
     @Test func helpNeedsNoConfiguration() {
         #expect(Route.help.url(endpoints: nil, jql: "")?.absoluteString == "https://github.com/mamjed-cms/JiraBar#readme")
         #expect(Route.help.url(endpoints: invalid, jql: "")?.absoluteString == "https://github.com/mamjed-cms/JiraBar#readme")

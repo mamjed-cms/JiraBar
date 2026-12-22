@@ -191,9 +191,9 @@ struct PopoverSummaryCopyTests {
     }
 
     @Test func unconfiguredNamesTheMissingParts() throws {
-        let cloud = try statement(TestPopover.summary(nil, configuration: .missing([.site, .credential, .query])))
+        let cloud = try statement(TestPopover.summary(nil, configuration: .missing([.site, .credential])))
         #expect(cloud.title == "Connect JiraBar to Jira")
-        #expect(cloud.lines == ["Add your Jira site, your email and API token, and a query in Settings."])
+        #expect(cloud.lines == ["Add your Jira site and your email and API token in Settings."])
         let server = try statement(TestPopover.summary(nil, configuration: .missing([.credential]), authKind: .serverToken))
         #expect(server.lines == ["Add a personal access token in Settings."])
         #expect(server.defaultButton?.command == .route(.settings(focus: .credential)))

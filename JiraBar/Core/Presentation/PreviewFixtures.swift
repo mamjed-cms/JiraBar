@@ -331,11 +331,11 @@ extension FixtureScenario {
         // MARK: Setup and loading
         case .unconfigured:
             return scenario(fixture, .needsAction, covers: [.unconfigured],
-                            steps: one(sync(nil, identity: .checking(failures: 0), configuration: .missing([.site, .credential, .query]))))
+                            steps: one(sync(nil, identity: .checking(failures: 0), configuration: .missing([.site, .credential]))))
         case .unconfiguredPlaceholderHost:
             let configuration = ConfigurationStatus.evaluate(
                 instance: .server, orgName: "", jiraHost: ConfigurationStatus.placeholderHost,
-                hasCredential: true, jql: "project = ABC"
+                hasCredential: true
             )
             return scenario(fixture, .needsAction, covers: [.unconfigured], authKind: .serverToken,
                             steps: one(sync(nil, identity: .checking(failures: 0), configuration: configuration)))

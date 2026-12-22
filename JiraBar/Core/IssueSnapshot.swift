@@ -41,9 +41,11 @@ struct IssueSnapshot: Codable, Hashable, Sendable {
         self.baseline = baseline
     }
 
-    /// Instance type, site and JQL, hashed.
+    /// Instance type, site and the effective JQL, hashed: an empty stored query and the default query
+    /// it stands for (OD-Q7) share one signature.
     static func querySignature(instance: JiraInstanceType, site: String, jql: String) -> String {
-        SignedInIdentity.sha256Hex("query\u{1F}\(instance.rawValue)\u{1F}\(site.lowercased())\u{1F}\(jql)")
+        let query = DefaultQuery.effective(jql)
+        return SignedInIdentity.sha256Hex("query\u{1F}\(instance.rawValue)\u{1F}\(site.lowercased())\u{1F}\(query)")
     }
 
     /// Instance type, site and the configured email or username, hashed; never the secret.

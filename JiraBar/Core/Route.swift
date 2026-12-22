@@ -31,11 +31,12 @@ enum Route: Hashable, Sendable {
     }
 
     /// The web address, or `nil` for window routes and for an unusable configuration.
-    /// Help and the release page need no configuration.
+    /// Help and the release page need no configuration. Search results use the effective query, so an
+    /// empty stored query opens "my open issues" (OD-Q7).
     func url(endpoints: JiraEndpoints?, jql: String) -> URL? {
         switch self {
         case .issue(let key): endpoints?.browseURL(issueKey: key)
-        case .searchResults: endpoints?.searchResultsURL(jql: jql)
+        case .searchResults: endpoints?.searchResultsURL(jql: DefaultQuery.effective(jql))
         case .createIssue: endpoints?.createIssueURL
         case .help: URL(string: Self.helpAddress)
         case .releasePage(let url): url

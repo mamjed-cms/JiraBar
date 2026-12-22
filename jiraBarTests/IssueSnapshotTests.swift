@@ -66,13 +66,19 @@ struct IssueSnapshotTests {
         ("https://jira.acme.example", false),
     ])
     func serverPlaceholderHostCountsAsMissing(host: String, missing: Bool) {
-        let status = ConfigurationStatus.evaluate(instance: .server, orgName: "", jiraHost: host, hasCredential: true, jql: "project = ABC")
+        let status = ConfigurationStatus.evaluate(instance: .server, orgName: "", jiraHost: host, hasCredential: true)
         #expect((status == .missing([.site])) == missing)
     }
 
     @Test func missingPartsAreListedInOrder() {
-        let status = ConfigurationStatus.evaluate(instance: .cloud, orgName: " ", jiraHost: "", hasCredential: false, jql: "")
-        #expect(status == .missing([.site, .credential, .query]))
-        #expect(ConfigurationStatus.evaluate(instance: .cloud, orgName: "acme", jiraHost: "", hasCredential: true, jql: "x") == .ready)
+        let status = ConfigurationStatus.evaluate(instance: .cloud, orgName: " ", jiraHost: "", hasCredential: false)
+        #expect(status == .missing([.site, .credential]))
+        #expect(ConfigurationStatus.evaluate(instance: .cloud, orgName: "acme", jiraHost: "", hasCredential: true) == .ready)
+    }
+
+    @Test func emptyQueryIsTheDefaultQueryAndShareItsSignature() {
+        let empty = IssueSnapshot.querySignature(instance: .cloud, site: "acme.atlassian.net", jql: "  ")
+        let defaultQuery = IssueSnapshot.querySignature(instance: .cloud, site: "acme.atlassian.net", jql: DefaultQuery.myOpenIssues)
+        #expect(empty == defaultQuery)
     }
 }
