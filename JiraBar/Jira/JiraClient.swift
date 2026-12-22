@@ -8,6 +8,12 @@ import os
 private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "JiraBar", category: "JiraClient")
 
 
+enum JiraClientError: LocalizedError {
+    case invalidConfiguration
+
+    var errorDescription: String? { "Invalid Jira configuration" }
+}
+
 @MainActor
 public class JiraClient {
     @Default(.instanceType) var instanceType
@@ -59,10 +65,10 @@ public class JiraClient {
 
     // MARK: - API calls
 
-    func getIssuesByJql(completion: @escaping @MainActor @Sendable (JiraResponse) -> Void) -> Void {
+    func getIssuesByJql(completion: @escaping @MainActor @Sendable (Result<JiraResponse, any Error>) -> Void) -> Void {
         guard let url = endpoints.searchURL else {
             reportInvalidConfiguration("search URL")
-            completion(JiraResponse())
+            completion(.failure(JiraClientError.invalidConfiguration))
             return
         }
         let parameters: [String: any Sendable] = [
@@ -78,10 +84,10 @@ public class JiraClient {
                 MainActor.assumeIsolated {
                     switch response.result {
                     case .success(let response):
-                        completion(response)
+                        completion(.success(response))
                     case .failure(let error):
                         logger.error("Request failed: \(error.localizedDescription, privacy: .private)")
-                        completion(JiraResponse())
+                        completion(.failure(error))
                         sendNotification(body: error.localizedDescription)
                     }
                 }

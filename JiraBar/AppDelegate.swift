@@ -19,6 +19,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     let menu: NSMenu = NSMenu()
 
     var timer: Timer? = nil
+    /// True once a refresh has succeeded; until then a failed refresh shows the empty ("0") state.
+    var hasLoadedOnce = false
     
     var preferencesWindow: NSWindow?
     var aboutWindow: NSWindow?
@@ -68,9 +70,20 @@ extension AppDelegate {
     @objc
     func refreshMenu() {
         logger.debug("Refreshing menu")
-        self.menu.removeAllItems()
         
-        jiraClient.getIssuesByJql() { resp in
+        jiraClient.getIssuesByJql() { result in
+            let response: JiraResponse
+            switch result {
+            case .success(let resp):
+                response = resp
+                self.hasLoadedOnce = true
+            case .failure:
+                // Keep the previous menu and count; only the very first failed load shows an empty menu.
+                if self.hasLoadedOnce { return }
+                response = JiraResponse()
+            }
+            self.menu.removeAllItems()
+            let resp = response
             if let issues = resp.issues {
                 self.statusBarItem.button?.title = IssueCountTitle.title(for: resp)
                 let issuesByStatus = Dictionary(grouping: issues) { $0.fields.status.name }
