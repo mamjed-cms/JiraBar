@@ -30,6 +30,7 @@
 		76CA6D042E7EE36500B8C9A8 /* Extensions */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Extensions; sourceTree = "<group>"; };
 		76CA6D0C2E7EE36900B8C9A8 /* Github */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Github; sourceTree = "<group>"; };
 		76CA6D122E7EE36C00B8C9A8 /* Jira */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Jira; sourceTree = "<group>"; };
+		76CA7A012F0000AA00B8C9A8 /* Core */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Core; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -69,6 +70,7 @@
 				76CA6D042E7EE36500B8C9A8 /* Extensions */,
 				76CA6D0C2E7EE36900B8C9A8 /* Github */,
 				76CA6D122E7EE36C00B8C9A8 /* Jira */,
+				76CA7A012F0000AA00B8C9A8 /* Core */,
 				769F4E4E2775640900594911 /* AppDelegate.swift */,
 				769F4E522775640A00594911 /* Assets.xcassets */,
 				769F4E542775640A00594911 /* Main.storyboard */,
@@ -98,6 +100,7 @@
 				76CA6D042E7EE36500B8C9A8 /* Extensions */,
 				76CA6D0C2E7EE36900B8C9A8 /* Github */,
 				76CA6D122E7EE36C00B8C9A8 /* Jira */,
+				76CA7A012F0000AA00B8C9A8 /* Core */,
 			);
 			name = jiraBar;
 			packageProductDependencies = (

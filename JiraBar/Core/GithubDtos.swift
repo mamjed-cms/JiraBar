@@ -10,11 +10,13 @@ import Foundation
 struct LatestRelease: Codable {
     
     var name: String
+    var tagName: String
     var htmlUrl: String
     var assets: [Asset]
     
     enum CodingKeys: String, CodingKey {
         case name
+        case tagName = "tag_name"
         case assets
         case htmlUrl = "html_url"
     }

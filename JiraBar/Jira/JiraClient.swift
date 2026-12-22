@@ -3,6 +3,9 @@ import Alamofire
 import Defaults
 import UserNotifications
 import KeychainAccess
+import os
+
+private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "JiraBar", category: "JiraClient")
 
 
 public class JiraClient {
@@ -18,29 +21,12 @@ public class JiraClient {
     @FromKeychain(.jiraToken) var jiraToken
     @FromKeychain(.jiraServerToken) var jiraServerToken
 
-    // MARK: - URL helpers
+    // MARK: - URL and auth helpers
 
-    /// Base URL for all API calls, derived from the selected instance type.
-    private var baseUrl: String {
-        switch instanceType {
-        case .cloud:
-            return "https://\(orgName).atlassian.net"
-        case .server:
-            // Trim any trailing slash the user may have typed.
-            return jiraHost.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        }
+    /// URL construction lives in the pure `JiraEndpoints` type (see Core/).
+    var endpoints: JiraEndpoints {
+        JiraEndpoints(instanceType: instanceType, orgName: orgName, jiraHost: jiraHost)
     }
-
-    /// Jira Server/Data Center only supports REST API v2.
-    /// Cloud supports both v2 and v3; we use v3 for richer field types on Cloud.
-    private var apiVersion: String {
-        switch instanceType {
-        case .cloud:  return "3"
-        case .server: return "2"
-        }
-    }
-
-    // MARK: - Auth header
 
     private var activeUsername: String {
         switch instanceType {
@@ -57,36 +43,27 @@ public class JiraClient {
     }
 
     private func authHeaders() -> HTTPHeaders {
-        var headers: HTTPHeaders = [.accept("application/json")]
-        switch instanceType {
-        case .cloud:
-            // Cloud always uses Basic auth: email + API token
-            if !activeToken.isEmpty {
-                headers.add(.authorization(username: activeUsername, password: activeToken))
-            }
-        case .server:
-            switch serverAuthType {
-            case .basic:
-                // Older Jira Server (pre-8.14): Basic auth with username + password
-                if !activeToken.isEmpty {
-                    headers.add(.authorization(username: activeUsername, password: activeToken))
-                }
-            case .pat:
-                // Jira Server 8.14+ / Data Center: Bearer token (PAT)
-                if !activeToken.isEmpty {
-                    headers.add(.authorization(bearerToken: activeToken))
-                }
-            }
-        }
-        return headers
+        HTTPHeaders(JiraAuth.headers(
+            instanceType: instanceType,
+            serverAuthType: serverAuthType,
+            username: activeUsername,
+            token: activeToken
+        ))
+    }
+
+    private func reportInvalidConfiguration(_ what: String) {
+        logger.error("Invalid Jira configuration, skipping request: \(what, privacy: .public)")
+        sendNotification(body: "Invalid Jira configuration")
     }
 
     // MARK: - API calls
 
     func getIssuesByJql(completion: @escaping ((JiraResponse) -> Void)) -> Void {
-        // Cloud introduced the /search/jql endpoint; Server only supports /search
-        let searchPath = instanceType == .cloud ? "search/jql" : "search"
-        let url = "\(baseUrl)/rest/api/\(apiVersion)/\(searchPath)"
+        guard let url = endpoints.searchURL else {
+            reportInvalidConfiguration("search URL")
+            completion(JiraResponse())
+            return
+        }
         let parameters: [String: Any] = [
             "jql": jql,
             "fields": "id,assignee,summary,status,issuetype,project",
@@ -108,7 +85,11 @@ public class JiraClient {
     }
     
     func getTransitionsByIssueKey(issueKey: String, completion: @escaping (([Transition]) -> Void)) -> Void {
-        let url = "\(baseUrl)/rest/api/2/issue/\(issueKey)/transitions"
+        guard let url = endpoints.transitionsURL(issueKey: issueKey) else {
+            reportInvalidConfiguration("transitions URL")
+            completion([Transition]())
+            return
+        }
 
         AF.request(url, method: .get, parameters: nil, headers: authHeaders())
             .validate(statusCode: 200..<300)
@@ -125,7 +106,10 @@ public class JiraClient {
     }
     
     func transitionIssue(issueKey: String, to: String, completion: @escaping (() -> Void)) -> Void {
-        let url = "\(baseUrl)/rest/api/2/issue/\(issueKey)/transitions"
+        guard let url = endpoints.transitionsURL(issueKey: issueKey) else {
+            reportInvalidConfiguration("transition URL")
+            return
+        }
         let parameters = [
             "transition": [
                 "id": to
@@ -154,7 +138,11 @@ public class JiraClient {
         switch instanceType {
         case .cloud:
             // Cloud: /myself is a reliable auth probe
-            let url = "\(baseUrl)/rest/api/\(apiVersion)/myself"
+            guard let url = endpoints.myselfURL else {
+                logger.error("Invalid Jira configuration, cannot validate credentials")
+                completion(false)
+                return
+            }
             AF.request(url, method: .get, parameters: nil, headers: authHeaders())
                 .validate(statusCode: 200..<300)
                 .response { response in
@@ -168,7 +156,11 @@ public class JiraClient {
         case .server:
             // /myself returns 401 on some Server instances even with valid PATs.
             // Validate via a lightweight search and require a non-anonymous user context.
-            let url = "\(baseUrl)/rest/api/2/search"
+            guard let url = endpoints.serverSearchURL else {
+                logger.error("Invalid Jira configuration, cannot validate credentials")
+                completion(false)
+                return
+            }
             let parameters: [String: Any] = ["jql": "reporter = currentUser()", "maxResults": 1]
             AF.request(url, method: .get, parameters: parameters, headers: authHeaders())
                 .validate(statusCode: 200..<300)

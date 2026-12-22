@@ -1,17 +1,8 @@
 import Foundation
 import Defaults
 
-enum JiraInstanceType: String, Defaults.Serializable {
-    case cloud
-    case server
-}
-
-enum JiraServerAuthType: String, Defaults.Serializable {
-    /// Basic auth: username + password. For older Jira Server (pre-8.14).
-    case basic
-    /// Bearer token (PAT). For Jira Server 8.14+ and Data Center.
-    case pat
-}
+extension JiraInstanceType: Defaults.Serializable {}
+extension JiraServerAuthType: Defaults.Serializable {}
 
 extension Defaults.Keys {
     /// Jira Cloud email. Kept under the original key name so existing users are unaffected.

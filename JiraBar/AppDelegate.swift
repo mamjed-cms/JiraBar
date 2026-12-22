@@ -2,6 +2,9 @@ import Cocoa
 import SwiftUI
 import Foundation
 import Defaults
+import os
+
+private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "JiraBar", category: "AppDelegate")
 
 
 @main
@@ -9,20 +12,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     @Default(.refreshRate) var refreshRate
     @Default(.jql) var jql
-    @Default(.orgName) var orgName
-    @Default(.instanceType) var instanceType
-    @Default(.jiraHost) var jiraHost
 
     let jiraClient = JiraClient()
 
-    /// Base web URL for opening pages in the browser — mirrors JiraClient.baseUrl.
-    private var baseUrl: String {
-        switch instanceType {
-        case .cloud:  return "https://\(orgName).atlassian.net"
-        case .server: return jiraHost.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        }
-    }
-    
     var statusBarItem: NSStatusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let menu: NSMenu = NSMenu()
 
@@ -106,7 +98,7 @@ extension AppDelegate {
                         if issue.fields.summary.count > 50 {
                             issueItem.toolTip = issue.fields.summary
                         }
-                        issueItem.representedObject = URL(string: "\(self.baseUrl)/browse/\(issue.key)")
+                        issueItem.representedObject = self.jiraClient.endpoints.browseURL(issueKey: issue.key)
                         
                         self.jiraClient.getTransitionsByIssueKey(issueKey: issue.key) { transitions in
                             if !transitions.isEmpty {
@@ -163,13 +155,20 @@ extension AppDelegate {
     
     @objc
     func openSearchResults() {
-        let encodedPath = jql.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)
-        NSWorkspace.shared.open(URL(string: "\(baseUrl)/issues?jql=" + encodedPath!)!)
+        guard let url = jiraClient.endpoints.searchResultsURL(jql: jql) else {
+            logger.error("Invalid Jira configuration, cannot open search results")
+            return
+        }
+        NSWorkspace.shared.open(url)
     }
     
     @objc
     func openCreateNewIssue() {
-        NSWorkspace.shared.open(URL(string: "\(baseUrl)/secure/CreateIssue!default.jspa")!)
+        guard let url = jiraClient.endpoints.createIssueURL else {
+            logger.error("Invalid Jira configuration, cannot open create issue page")
+            return
+        }
+        NSWorkspace.shared.open(url)
     }
     
     @objc
@@ -264,8 +263,7 @@ extension AppDelegate {
         let currentVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String
         GithubClient().getLatestRelease { latestRelease in
             if let latestRelease = latestRelease {
-                let versionComparison = currentVersion.compare(latestRelease.name.replacingOccurrences(of: "v", with: ""), options: .numeric)
-                if versionComparison == .orderedAscending {
+                if VersionComparator.isNewer(latestTag: latestRelease.tagName, than: currentVersion) {
                     let newVersionItem = NSMenuItem(title: "New version available", action: #selector(self.openLink), keyEquivalent: "")
                     newVersionItem.representedObject = URL(string: latestRelease.htmlUrl)
                     self.menu.addItem(newVersionItem)
