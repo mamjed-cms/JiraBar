@@ -8,6 +8,7 @@ import os
 private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "JiraBar", category: "JiraClient")
 
 
+@MainActor
 public class JiraClient {
     @Default(.instanceType) var instanceType
     @Default(.serverAuthType) var serverAuthType
@@ -58,13 +59,13 @@ public class JiraClient {
 
     // MARK: - API calls
 
-    func getIssuesByJql(completion: @escaping ((JiraResponse) -> Void)) -> Void {
+    func getIssuesByJql(completion: @escaping @MainActor @Sendable (JiraResponse) -> Void) -> Void {
         guard let url = endpoints.searchURL else {
             reportInvalidConfiguration("search URL")
             completion(JiraResponse())
             return
         }
-        let parameters: [String: Any] = [
+        let parameters: [String: any Sendable] = [
             "jql": jql,
             "fields": "id,assignee,summary,status,issuetype,project",
             "maxResults": maxResults
@@ -73,18 +74,20 @@ public class JiraClient {
         AF.request(url, method: .get, parameters: parameters, headers: authHeaders())
             .validate(statusCode: 200..<300)
             .responseDecodable(of: JiraResponse.self) { response in
-                switch response.result {
-                case .success(let response):
-                    completion(response)
-                case .failure(let error):
-                    logger.error("Request failed: \(error.localizedDescription, privacy: .public)")
-                    completion(JiraResponse())
-                    sendNotification(body: error.localizedDescription)
+                MainActor.assumeIsolated {
+                    switch response.result {
+                    case .success(let response):
+                        completion(response)
+                    case .failure(let error):
+                        logger.error("Request failed: \(error.localizedDescription, privacy: .private)")
+                        completion(JiraResponse())
+                        sendNotification(body: error.localizedDescription)
+                    }
                 }
             }
     }
     
-    func getTransitionsByIssueKey(issueKey: String, completion: @escaping (([Transition]) -> Void)) -> Void {
+    func getTransitionsByIssueKey(issueKey: String, completion: @escaping @MainActor @Sendable ([Transition]) -> Void) -> Void {
         guard let url = endpoints.transitionsURL(issueKey: issueKey) else {
             reportInvalidConfiguration("transitions URL")
             completion([Transition]())
@@ -94,18 +97,20 @@ public class JiraClient {
         AF.request(url, method: .get, parameters: nil, headers: authHeaders())
             .validate(statusCode: 200..<300)
             .responseDecodable(of: TransitionsResponse.self) { response in
-                switch response.result {
-                case .success(let response):
-                    completion(response.transitions)
-                case .failure(let error):
-                    logger.error("Request failed: \(error.localizedDescription, privacy: .public)")
-                    completion([Transition]())
-                    sendNotification(body: error.localizedDescription)
+                MainActor.assumeIsolated {
+                    switch response.result {
+                    case .success(let response):
+                        completion(response.transitions)
+                    case .failure(let error):
+                        logger.error("Request failed: \(error.localizedDescription, privacy: .private)")
+                        completion([Transition]())
+                        sendNotification(body: error.localizedDescription)
+                    }
                 }
             }
     }
     
-    func transitionIssue(issueKey: String, to: String, completion: @escaping (() -> Void)) -> Void {
+    func transitionIssue(issueKey: String, to: String, completion: @escaping @MainActor @Sendable () -> Void) -> Void {
         guard let url = endpoints.transitionsURL(issueKey: issueKey) else {
             reportInvalidConfiguration("transition URL")
             return
@@ -122,18 +127,20 @@ public class JiraClient {
         AF.request(url, method: .post, parameters: parameters, encoding: JSONEncoding.default, headers: headers)
             .validate(statusCode: 200..<300)
             .response { response in
-                switch response.result {
-                case .success:
-                    sendNotification(title: "JiraBar", body: "Successfully transitioned issue")
-                    completion()
-                case .failure(let error):
-                    logger.error("Request failed: \(error.localizedDescription, privacy: .public)")
-                    sendNotification(body: error.localizedDescription)
+                MainActor.assumeIsolated {
+                    switch response.result {
+                    case .success:
+                        sendNotification(title: "JiraBar", body: "Successfully transitioned issue")
+                        completion()
+                    case .failure(let error):
+                        logger.error("Request failed: \(error.localizedDescription, privacy: .private)")
+                        sendNotification(body: error.localizedDescription)
+                    }
                 }
             }
     }
     
-    func validateCredentials(completion: @escaping (Bool) -> Void) {
+    func validateCredentials(completion: @escaping @MainActor @Sendable (Bool) -> Void) {
         switch instanceType {
         case .cloud:
             // Cloud: /myself is a reliable auth probe
@@ -145,11 +152,13 @@ public class JiraClient {
             AF.request(url, method: .get, parameters: nil, headers: authHeaders())
                 .validate(statusCode: 200..<300)
                 .response { response in
-                    switch response.result {
-                    case .success:  completion(true)
-                    case .failure(let error):
-                        logger.error("Credential check failed: \(error.localizedDescription, privacy: .public)")
-                        completion(false)
+                    MainActor.assumeIsolated {
+                        switch response.result {
+                        case .success:  completion(true)
+                        case .failure(let error):
+                            logger.error("Credential check failed: \(error.localizedDescription, privacy: .private)")
+                            completion(false)
+                        }
                     }
                 }
         case .server:
@@ -160,24 +169,26 @@ public class JiraClient {
                 completion(false)
                 return
             }
-            let parameters: [String: Any] = ["jql": "reporter = currentUser()", "maxResults": 1]
+            let parameters: [String: any Sendable] = ["jql": "reporter = currentUser()", "maxResults": 1]
             AF.request(url, method: .get, parameters: parameters, headers: authHeaders())
                 .validate(statusCode: 200..<300)
                 .responseData { response in
-                    switch response.result {
-                    case .success:
-                        let usernameHeader = response.response?
-                            .value(forHTTPHeaderField: "X-AUSERNAME")?
-                            .trimmingCharacters(in: .whitespacesAndNewlines)
-                            .lowercased()
-                        if let usernameHeader, !usernameHeader.isEmpty {
-                            completion(usernameHeader != "anonymous")
-                        } else {
-                            completion(true)
+                    MainActor.assumeIsolated {
+                        switch response.result {
+                        case .success:
+                            let usernameHeader = response.response?
+                                .value(forHTTPHeaderField: "X-AUSERNAME")?
+                                .trimmingCharacters(in: .whitespacesAndNewlines)
+                                .lowercased()
+                            if let usernameHeader, !usernameHeader.isEmpty {
+                                completion(usernameHeader != "anonymous")
+                            } else {
+                                completion(true)
+                            }
+                        case .failure(let error):
+                            logger.error("Credential check failed: \(error.localizedDescription, privacy: .private)")
+                            completion(false)
                         }
-                    case .failure(let error):
-                        logger.error("Credential check failed: \(error.localizedDescription, privacy: .public)")
-                        completion(false)
                     }
                 }
         }

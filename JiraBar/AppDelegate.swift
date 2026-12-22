@@ -57,7 +57,8 @@ extension AppDelegate {
     func scheduleRefreshTimer() {
         timer?.invalidate()
         let newTimer = Timer(timeInterval: RefreshInterval.seconds(forMinutes: refreshRate), repeats: true) { [weak self] _ in
-            self?.refreshMenu()
+            // The timer is added to the main run loop, so this always runs on the main thread.
+            MainActor.assumeIsolated { self?.refreshMenu() }
         }
         RunLoop.main.add(newTimer, forMode: .common)
         timer = newTimer

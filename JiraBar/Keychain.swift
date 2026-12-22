@@ -92,6 +92,7 @@ struct KeychainAccessKey: Hashable {
     }
 }
 
+@MainActor
 private struct ObservablesStore {
     static var store: [KeychainAccessKey: ObservableString] = [:]
 }

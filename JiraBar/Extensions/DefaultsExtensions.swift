@@ -1,5 +1,6 @@
 import Foundation
-import Defaults
+// Defaults.Key is not yet annotated Sendable upstream. The keys below are immutable `static let`s, so sharing them is safe.
+@preconcurrency import Defaults
 
 extension JiraInstanceType: Defaults.Serializable {}
 extension JiraServerAuthType: Defaults.Serializable {}

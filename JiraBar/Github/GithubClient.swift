@@ -8,9 +8,10 @@
 import Foundation
 import Alamofire
 
+@MainActor
 public class GithubClient {
     
-    func getLatestRelease(completion:@escaping (((LatestRelease?) -> Void))) -> Void {
+    func getLatestRelease(completion:@escaping @MainActor @Sendable (LatestRelease?) -> Void) -> Void {
              let headers: HTTPHeaders = [
                  .contentType("application/json"),
                  .accept("application/json")
@@ -21,12 +22,14 @@ public class GithubClient {
                         headers: headers)
                  .validate(statusCode: 200..<300)
                  .responseDecodable(of: LatestRelease.self) { response in
-                     switch response.result {
-                     case .success(let latestRelease):
-                         completion(latestRelease)
-                     case .failure(let error):
-                         completion(nil)
-                         sendNotification(body: error.localizedDescription)
+                     MainActor.assumeIsolated {
+                         switch response.result {
+                         case .success(let latestRelease):
+                             completion(latestRelease)
+                         case .failure(let error):
+                             completion(nil)
+                             sendNotification(body: error.localizedDescription)
+                         }
                      }
                  }
          }
