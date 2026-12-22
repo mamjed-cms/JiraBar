@@ -1,0 +1,31 @@
+name: Build and test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    # macos-26 images ship Xcode 26.x, which includes the macOS 26 SDK required by the deployment target.
+    runs-on: macos-26
+    steps:
+      - name: Check out
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build
+        run: >
+          xcodebuild -project jiraBar.xcodeproj -scheme jiraBar
+          -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
+
+      - name: Test
+        run: >
+          xcodebuild -project jiraBar.xcodeproj -scheme jiraBar
+          -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO test
