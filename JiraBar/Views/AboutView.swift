@@ -3,18 +3,23 @@ import SwiftUI
 struct AboutView: View {
     @Environment(\.openURL) var openURL
     
-    let currentVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String
+    let currentVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    
+    private func open(_ string: String) {
+        guard let url = URL(string: string) else { return }
+        openURL(url)
+    }
     
     var body: some View {
         VStack {
-            Image(nsImage: NSImage(named: "AppIcon")!)
+            Image(nsImage: NSImage(named: "AppIcon") ?? NSImage())
             Text("JiraBar").font(.title)
             Text("by Pavel Makhov").font(.caption)
             Text("version " + currentVersion).font(.footnote)
             Divider()
             
             Button(action: {
-                openURL(URL(string:"https://github.com/menubar-apps/JiraBar/issues/new?assignees=&labels=enhancement&projects=&template=feature_request.md&title=")!)
+                open("https://github.com/menubar-apps/JiraBar/issues/new?assignees=&labels=enhancement&projects=&template=feature_request.md&title=")
             }) {
                 HStack {
                     Image(systemName: "star.fill")
@@ -23,7 +28,7 @@ struct AboutView: View {
                 .frame(width: 150)
             }
             Button(action: {
-                openURL(URL(string:"https://github.com/menubar-apps/JiraBar/issues/new?assignees=&labels=bug&projects=&template=bug_report.md&title=")!)
+                open("https://github.com/menubar-apps/JiraBar/issues/new?assignees=&labels=bug&projects=&template=bug_report.md&title=")
             }) {
                 HStack {
                     Image(systemName: "ladybug.fill")
@@ -33,7 +38,7 @@ struct AboutView: View {
             }
 
            Button(action: {
-               openURL(URL(string: "https://www.buymeacoffee.com/streetturtle")!)
+               open("https://www.buymeacoffee.com/streetturtle")
            }) {
                HStack {
                    Image("bmc-logo-no-background")

@@ -145,7 +145,10 @@ extension AppDelegate {
     
     @objc
     func transitionIssue(_ sender: NSMenuItem) {
-        let issueKeyAndTo = sender.representedObject as! [String]
+        guard let issueKeyAndTo = sender.representedObject as? [String], issueKeyAndTo.count == 2 else {
+            logger.error("Transition menu item has unexpected payload")
+            return
+        }
         
         jiraClient.transitionIssue(issueKey: issueKeyAndTo[0], to: issueKeyAndTo[1]) {
             print("refreshing")
@@ -173,7 +176,11 @@ extension AppDelegate {
     
     @objc
     func openLink(_ sender: NSMenuItem) {
-        NSWorkspace.shared.open(sender.representedObject as! URL)
+        guard let url = sender.representedObject as? URL else {
+            logger.error("Menu item has no URL to open")
+            return
+        }
+        NSWorkspace.shared.open(url)
     }
     
     @objc
@@ -260,7 +267,10 @@ extension AppDelegate {
     
     @objc
     func checkForUpdates() {
-        let currentVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String
+        guard let currentVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String else {
+            logger.error("CFBundleShortVersionString missing, skipping update check")
+            return
+        }
         GithubClient().getLatestRelease { latestRelease in
             if let latestRelease = latestRelease {
                 if VersionComparator.isNewer(latestTag: latestRelease.tagName, than: currentVersion) {
