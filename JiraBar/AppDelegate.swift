@@ -233,8 +233,12 @@ extension AppDelegate {
     @objc
     func openPreferencesWindow(_ sender: Any?) {
         logger.debug("Open preferences window")
+        if let existing = preferencesWindow {
+            existing.makeKeyAndOrderFront(nil)
+            NSApplication.shared.activate(ignoringOtherApps: true)
+            return
+        }
         let contentView = PreferencesView()
-        preferencesWindow?.close()
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 100, height: 100),
             styleMask: [.closable, .titled],
@@ -262,8 +266,12 @@ extension AppDelegate {
     @objc
     func openAboutWindow(_ sender: Any?) {
         logger.debug("Open about window")
+        if let existing = aboutWindow {
+            existing.makeKeyAndOrderFront(nil)
+            NSApplication.shared.activate(ignoringOtherApps: true)
+            return
+        }
         let contentView = AboutView()
-        aboutWindow?.close()
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 240, height: 340),
             styleMask: [.closable, .titled],
@@ -296,8 +304,13 @@ extension AppDelegate {
     
     @objc
     func windowClosed(notification: NSNotification) {
-        if let window = notification.object as? NSWindow, window === preferencesWindow {
+        guard let window = notification.object as? NSWindow else { return }
+        if window === preferencesWindow {
+            // Forget the closed window so the next open builds a fresh one, as before.
+            preferencesWindow = nil
             scheduleRefreshTimer()
+        } else if window === aboutWindow {
+            aboutWindow = nil
         }
     }
     
