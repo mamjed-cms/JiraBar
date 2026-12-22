@@ -78,6 +78,11 @@ extension AppDelegate {
         let generation = refreshGeneration
         
         jiraClient.getIssuesByJql() { result in
+            // A newer refresh has started; its result will replace the menu, so drop this one.
+            guard generation == self.refreshGeneration else {
+                logger.debug("Dropping stale refresh result")
+                return
+            }
             let response: JiraResponse
             switch result {
             case .success(let resp):
@@ -92,76 +97,80 @@ extension AppDelegate {
                 if self.hasLoadedOnce { return }
                 response = JiraResponse()
             }
-            self.menu.removeAllItems()
-            let resp = response
-            if let issues = resp.issues {
-                self.statusBarItem.button?.title = IssueCountTitle.title(for: resp)
-                let issuesByStatus = Dictionary(grouping: issues) { $0.fields.status.name }
-                    .sorted { $0.key < $1.key }
+            
+            self.statusBarItem.button?.title = response.issues == nil ? String(0) : IssueCountTitle.title(for: response)
+            self.menu.items = self.makeMenuItems(for: response)
+        }
+    }
+    
+    /// Builds the complete list of menu items off-screen so the visible menu is replaced in one step.
+    private func makeMenuItems(for resp: JiraResponse) -> [NSMenuItem] {
+        var items: [NSMenuItem] = []
+        
+        if let issues = resp.issues {
+            let issuesByStatus = Dictionary(grouping: issues) { $0.fields.status.name }
+                .sorted { $0.key < $1.key }
+            
+            for (status, issuess) in issuesByStatus {
+                items.append(.separator())
+                items.append(NSMenuItem(title: status, action: nil, keyEquivalent: ""))
                 
-                for (status, issuess) in issuesByStatus {
-                    self.menu.addItem(.separator())
-                    self.menu.addItem(withTitle: status, action: nil, keyEquivalent: "")
+                for issue in issuess {
+                    let issueItem = NSMenuItem(title: "", action: #selector(self.openLink), keyEquivalent: "")
                     
-                    for issue in issuess {
-                        let issueItem = NSMenuItem(title: "", action: #selector(self.openLink), keyEquivalent: "")
-                        
-                        let issueItemTitle = NSMutableAttributedString(string: "")
-                            .appendString(string: issue.fields.summary.trunc(length: 50))
-                            .appendNewLine()
-                            .appendIcon(iconName: "hash", color: NSColor.gray)
-                            .appendString(string: issue.key, color: NSColor.secondaryLabelColor)
-                            .appendSeparator()
-                            .appendIcon(iconName: "project", color: NSColor.gray)
-                            .appendString(string: issue.fields.assignee?.displayName ?? "Unassigned", color: NSColor.secondaryLabelColor)
-                            .appendSeparator()
-                            .appendString(string: issue.fields.issuetype.name, color: NSColor.secondaryLabelColor)
-                        
-                        
-                        issueItem.attributedTitle = issueItemTitle
-                        if issue.fields.summary.count > 50 {
-                            issueItem.toolTip = issue.fields.summary
-                        }
-                        issueItem.representedObject = self.jiraClient.endpoints.browseURL(issueKey: issue.key)
-                        
-                        if let transitions = issue.transitions, !transitions.isEmpty {
-                            let transitionsMenu = NSMenu()
-                            issueItem.submenu = transitionsMenu
-                            let header = NSMenuItem(title: "Transition to...", action: nil, keyEquivalent: "")
-                            transitionsMenu.addItem(header)
-                            for transition in transitions {
-                                let transitionItem = NSMenuItem(title: transition.name, action: #selector(self.transitionIssue), keyEquivalent: "")
-                                transitionItem.representedObject = [issue.key, transition.id]
-                                transitionsMenu.addItem(transitionItem)
-                            }
-                        }
-                        
-                        self.menu.addItem(issueItem)
+                    let issueItemTitle = NSMutableAttributedString(string: "")
+                        .appendString(string: issue.fields.summary.trunc(length: 50))
+                        .appendNewLine()
+                        .appendIcon(iconName: "hash", color: NSColor.gray)
+                        .appendString(string: issue.key, color: NSColor.secondaryLabelColor)
+                        .appendSeparator()
+                        .appendIcon(iconName: "project", color: NSColor.gray)
+                        .appendString(string: issue.fields.assignee?.displayName ?? "Unassigned", color: NSColor.secondaryLabelColor)
+                        .appendSeparator()
+                        .appendString(string: issue.fields.issuetype.name, color: NSColor.secondaryLabelColor)
+                    
+                    issueItem.attributedTitle = issueItemTitle
+                    if issue.fields.summary.count > 50 {
+                        issueItem.toolTip = issue.fields.summary
                     }
+                    issueItem.representedObject = self.jiraClient.endpoints.browseURL(issueKey: issue.key)
+                    
+                    if let transitions = issue.transitions, !transitions.isEmpty {
+                        let transitionsMenu = NSMenu()
+                        issueItem.submenu = transitionsMenu
+                        let header = NSMenuItem(title: "Transition to...", action: nil, keyEquivalent: "")
+                        transitionsMenu.addItem(header)
+                        for transition in transitions {
+                            let transitionItem = NSMenuItem(title: transition.name, action: #selector(self.transitionIssue), keyEquivalent: "")
+                            transitionItem.representedObject = [issue.key, transition.id]
+                            transitionsMenu.addItem(transitionItem)
+                        }
+                    }
+                    
+                    items.append(issueItem)
                 }
             }
-            else {
-                self.statusBarItem.button?.title = String(0)
-            }
-            
-            self.menu.addItem(.separator())
-            let refreshItem = NSMenuItem(title: "Refresh", action: #selector(self.refreshMenu), keyEquivalent: "")
-            refreshItem.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: nil)
-            self.menu.addItem(refreshItem)
-            
-            let openSearchResultsItem = NSMenuItem(title: "Open Search results", action: #selector(self.openSearchResults), keyEquivalent: "")
-            openSearchResultsItem.image = NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: nil)
-            self.menu.addItem(openSearchResultsItem)
-            
-            let createNewItem = NSMenuItem(title: "Create issue", action: #selector(self.openCreateNewIssue), keyEquivalent: "")
-            createNewItem.image = NSImage(systemSymbolName: "plus", accessibilityDescription: nil)
-            self.menu.addItem(createNewItem)
-            
-            self.menu.addItem(.separator())
-            self.menu.addItem(withTitle: "Preferences...", action: #selector(self.openPreferencesWindow), keyEquivalent: ",")
-            self.menu.addItem(withTitle: "About JiraBar", action: #selector(self.openAboutWindow), keyEquivalent: "")
-            self.menu.addItem(withTitle: "Quit", action: #selector(self.quit), keyEquivalent: "")
         }
+        
+        items.append(.separator())
+        let refreshItem = NSMenuItem(title: "Refresh", action: #selector(self.refreshMenu), keyEquivalent: "")
+        refreshItem.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: nil)
+        items.append(refreshItem)
+        
+        let openSearchResultsItem = NSMenuItem(title: "Open Search results", action: #selector(self.openSearchResults), keyEquivalent: "")
+        openSearchResultsItem.image = NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: nil)
+        items.append(openSearchResultsItem)
+        
+        let createNewItem = NSMenuItem(title: "Create issue", action: #selector(self.openCreateNewIssue), keyEquivalent: "")
+        createNewItem.image = NSImage(systemSymbolName: "plus", accessibilityDescription: nil)
+        items.append(createNewItem)
+        
+        items.append(.separator())
+        items.append(NSMenuItem(title: "Preferences...", action: #selector(self.openPreferencesWindow), keyEquivalent: ","))
+        items.append(NSMenuItem(title: "About JiraBar", action: #selector(self.openAboutWindow), keyEquivalent: ""))
+        items.append(NSMenuItem(title: "Quit", action: #selector(self.quit), keyEquivalent: ""))
+        
+        return items
     }
     
     
