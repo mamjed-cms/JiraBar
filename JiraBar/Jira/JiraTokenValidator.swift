@@ -7,12 +7,14 @@
 
 import Foundation
 import SwiftUI
+import Observation
 
 @MainActor
-class JiraTokenValidator: ObservableObject {
+@Observable
+class JiraTokenValidator {
     
-    @Published var iconName: String = "clock.fill"
-    @Published var iconColor: Color = Color(.systemGray)
+    var iconName: String = "clock.fill"
+    var iconColor: Color = Color(.systemGray)
     
     func setLoading() {
         

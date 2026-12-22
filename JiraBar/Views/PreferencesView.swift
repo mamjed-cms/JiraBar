@@ -39,7 +39,7 @@ private struct CloudPreferencesView: View {
 
     @FromKeychain(.jiraToken) var jiraToken
 
-    @StateObject private var jiraTokenValidator = JiraTokenValidator()
+    @State private var jiraTokenValidator = JiraTokenValidator()
     @State private var orgNameState: String
 
     init() {
@@ -110,7 +110,7 @@ private struct ServerPreferencesView: View {
 
     @FromKeychain(.jiraServerToken) var jiraToken
 
-    @StateObject private var jiraTokenValidator = JiraTokenValidator()
+    @State private var jiraTokenValidator = JiraTokenValidator()
     @State private var jiraHostState: String
 
     init() {
