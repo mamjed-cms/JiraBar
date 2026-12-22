@@ -55,7 +55,6 @@ Practical guidance for AI agents working on JiraBar.
 
 ## Current Tech Debt
 
-- `sendNotification` exists in both `Notifications.swift` and `JiraClient.swift` (duplication)
 - `unknownPersonAvatar` in `AppDelegate` is unused
 
 ## Entitlements

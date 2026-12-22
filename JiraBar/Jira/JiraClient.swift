@@ -140,7 +140,7 @@ public class JiraClient {
             .responseJSON { response in
                 switch response.result {
                 case .success(_):
-                    sendNotification(body: "Successfully transitioned issue")
+                    sendNotification(title: "JiraBar", body: "Successfully transitioned issue")
                     completion()
                 case .failure(let error):
                     print("\(url):  \(error)")
@@ -194,9 +194,9 @@ public class JiraClient {
 }
 
 
-func sendNotification(body: String = "") {
+func sendNotification(title: String = "JiraBar Error", body: String = "") {
   let content = UNMutableNotificationContent()
-  content.title = "JiraBar Error"
+  content.title = title
 
   if body.count > 0 {
     content.body = body
