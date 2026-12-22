@@ -16,6 +16,15 @@ class JiraTokenValidator {
     var iconName: String = "clock.fill"
     var iconColor: Color = Color(.systemGray)
     
+    /// Spoken description of the result icon (VoiceOver only).
+    var accessibilityDescription: String {
+        switch iconName {
+        case "checkmark.circle.fill": return "Credentials valid"
+        case "exclamationmark.circle.fill": return "Credentials invalid"
+        default: return "Credentials not verified yet"
+        }
+    }
+    
     func setLoading() {
         
         self.iconName = "clock.fill"

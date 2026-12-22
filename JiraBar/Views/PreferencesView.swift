@@ -12,6 +12,7 @@ struct PreferencesView: View {
                 Text("Self-Hosted / Server").tag(JiraInstanceType.server)
             }
             .pickerStyle(.segmented)
+            .accessibilityLabel("Instance type")
             .padding(.horizontal)
             .padding(.top)
 
@@ -75,6 +76,7 @@ private struct CloudPreferencesView: View {
                     HStack {
                         SecureField("", text: $jiraToken)
                             .textFieldStyle(.roundedBorder)
+                            .accessibilityLabel("API Token")
 
                         Button("Test") {
                             jiraTokenValidator.validate()
@@ -82,6 +84,7 @@ private struct CloudPreferencesView: View {
 
                         Image(systemName: jiraTokenValidator.iconName)
                             .foregroundStyle(jiraTokenValidator.iconColor)
+                            .accessibilityLabel(jiraTokenValidator.accessibilityDescription)
                     }
                 }
 
@@ -149,6 +152,7 @@ private struct ServerPreferencesView: View {
                     HStack {
                         SecureField("", text: $jiraToken)
                             .textFieldStyle(.roundedBorder)
+                            .accessibilityLabel(serverAuthType == .pat ? "Token" : "Password")
 
                         Button("Test") {
                             jiraTokenValidator.validate()
@@ -156,6 +160,7 @@ private struct ServerPreferencesView: View {
 
                         Image(systemName: jiraTokenValidator.iconName)
                             .foregroundStyle(jiraTokenValidator.iconColor)
+                            .accessibilityLabel(jiraTokenValidator.accessibilityDescription)
                     }
                 }
 

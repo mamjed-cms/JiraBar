@@ -139,6 +139,7 @@ extension AppDelegate {
                         .appendString(string: issue.fields.issuetype.name, color: NSColor.secondaryLabelColor)
                     
                     issueItem.attributedTitle = issueItemTitle
+                    issueItem.setAccessibilityLabel("\(issue.key), \(issue.fields.summary), \(issue.fields.assignee?.displayName ?? "Unassigned"), \(issue.fields.issuetype.name)")
                     if issue.fields.summary.count > 50 {
                         issueItem.toolTip = issue.fields.summary
                     }
@@ -163,15 +164,15 @@ extension AppDelegate {
         
         items.append(.separator())
         let refreshItem = NSMenuItem(title: "Refresh", action: #selector(self.refreshMenu), keyEquivalent: "")
-        refreshItem.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: nil)
+        refreshItem.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: "Refresh")
         items.append(refreshItem)
         
         let openSearchResultsItem = NSMenuItem(title: "Open Search results", action: #selector(self.openSearchResults), keyEquivalent: "")
-        openSearchResultsItem.image = NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: nil)
+        openSearchResultsItem.image = NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: "Open Search results")
         items.append(openSearchResultsItem)
         
         let createNewItem = NSMenuItem(title: "Create issue", action: #selector(self.openCreateNewIssue), keyEquivalent: "")
-        createNewItem.image = NSImage(systemSymbolName: "plus", accessibilityDescription: nil)
+        createNewItem.image = NSImage(systemSymbolName: "plus", accessibilityDescription: "Create issue")
         items.append(createNewItem)
         
         items.append(.separator())
