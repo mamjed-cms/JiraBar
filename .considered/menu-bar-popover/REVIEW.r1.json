@@ -1,0 +1,365 @@
+{
+  "schema": "considered.review/v1",
+  "surfaceId": "menu-bar-popover",
+  "status": "final",
+  "reviewPass": "initial",
+  "freshContext": true,
+  "freshContextLimitation": null,
+  "reviewScope": "specification-only",
+  "packet": ".considered/menu-bar-popover/REVIEW-PACKET.md",
+  "artifact": {
+    "target": ".considered/menu-bar-popover/DESIGN.md",
+    "previewEvidence": [
+      {
+        "kind": "source",
+        "location": ".considered/menu-bar-popover/DESIGN.md (specification, sections 1 to 14)",
+        "limitation": "Specification only. Nothing rendered, so visual, contrast, responsive and render-accessibility checks are blocked."
+      },
+      {
+        "kind": "source",
+        "location": "JiraBar/ at feature/modernize 708b3ef (AppDelegate.swift, Jira/JiraClient.swift, Core/JiraDtos.swift, Core/JiraEndpoints.swift, Core/IssueCountTitle.swift, Core/NotificationGate.swift, Extensions/DefaultsExtensions.swift, Views/PreferencesView.swift)",
+        "limitation": "Read only to check the spec's claims about current behaviour. No code was run."
+      },
+      {
+        "kind": "manual",
+        "location": "developer.apple.com documentation JSON, fetched 2026-12-22: SwiftUI Menu (topics), NSMenu.popUp(positioning:at:in:), NSStatusItem.isVisible",
+        "limitation": "Abstracts and topic lists only. Runtime behaviour such as notch occlusion and menu keyboard highlighting is not documented there."
+      }
+    ],
+    "contractPlacement": "sidecar",
+    "contract": ".considered/menu-bar-popover/CONTRACT.md"
+  },
+  "checks": {
+    "contractLint": "pass",
+    "sourceLint": "not-run",
+    "renderInspection": "blocked",
+    "responsiveInspection": "blocked",
+    "accessibilityInspection": "blocked"
+  },
+  "a11yGates": {
+    "A11Y-01": "blocked (no render; semantic colours only in spec)",
+    "A11Y-02": "blocked (no render)",
+    "A11Y-03": "blocked (spec pairs every colour with a symbol or text; perceivability needs a render)",
+    "A11Y-04": "blocked (spec keeps system focus rings; rendered contrast unverified)",
+    "A11Y-05": "blocked (names are specified in section 5; VoiceOver unverified)",
+    "A11Y-06": "blocked (declared 24 x 24 pt pointer targets meet the floor on paper; rendered size unverified)",
+    "A11Y-07": "fail at specification level (F1); traversal itself unverified",
+    "A11Y-08": "blocked (announcements specified; usefulness unverified)",
+    "A11Y-09": "blocked (Reduce Motion branch specified)",
+    "A11Y-10": "not applicable (no charts)",
+    "A11Y-11": "blocked (summary is h1; heading for the all-clear, empty, unconfigured and unavailable statements is not specified)",
+    "A11Y-12": "blocked (errors in text beside what they block, with a remedy, on paper)"
+  },
+  "priorityTiers": {
+    "P0": "E1 selected-issue detail",
+    "P1": [
+      "E2 status item value",
+      "E3 sync rail",
+      "E4 issue list",
+      "E5 find field"
+    ],
+    "P2": [
+      "E6 reason labels",
+      "E7 Move control",
+      "E8 New or Updated marker"
+    ],
+    "P3": [
+      "E9 capped notice"
+    ],
+    "P4": [
+      "C1 refresh",
+      "C2 settings",
+      "C3 More menu",
+      "C4 update notice",
+      "C5 secondary-click menu"
+    ]
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "S1",
+      "rule": "A11Y-07",
+      "description": "The specified keyboard path leaves several actions out, and its Tab order does not follow the visual or VoiceOver order.",
+      "evidence": "Section 2.6 gives the Tab order as find field, list, Move, Open in Jira, refresh, Settings, More. The visual and VoiceOver order (STRUCTURE layout plan) is sync rail, detail, find, list, command rail, update notice, so Tab goes down, back up to the detail, up to the rail, then down to the command rail. Actions with no Tab stop and no shortcut: E9 'Open the rest in Jira', C4 'New version available', the rail fix buttons ('Refresh' label, 'Update in Settings', 'Edit query', 'Fix in Settings'), the detail statement buttons ('Open Settings', 'Try again', 'Edit query'), and More > Open search results, Create issue and About. Section 2.1 activates the app on open (NSApp.activate()) but never says where activation goes on close. The arrival state has another app frontmost, and the job ends with going back to it.",
+      "fix": "Rewrite section 2.6. (1) Initial focus stays in find. After that, Tab follows the visual order and wraps: find, list, capped-notice link, Settings, More, update row, rail button, Move, Open in Jira. Every conditional remedy button takes its place in that order. (2) Give key paths that work with macOS Keyboard navigation turned off. When no issue is selected and the detail shows a statement, Return activates that statement's button. Add a shortcut for the More menu. (3) On close (Esc, click outside, or after Open in Jira), hand activation back to the app that was frontmost before open. Record it before activate(), and treat hiding the app as an acceptable fallback. (4) Add all three to the Phase 3 keyboard-only run, with Keyboard navigation both on and off.",
+      "effort": "S"
+    },
+    {
+      "id": "F2",
+      "severity": "S2",
+      "rule": "ACT-02",
+      "description": "Find has no selection rule, so Return, the primary action, can open an issue that the filter has hidden.",
+      "evidence": "Section 2.6 says Return opens the selected issue, or the typed key only when there is 'no listed match'. Section 2.7.7 says find filters as you type and keeps sections. Section 3 'Find, no match' keeps the selection. Rule A11 pre-selects the first needs-you issue. Typing 'ABC-131' (a listed In Progress issue) leaves ABC-123 selected but filtered out, so Return opens ABC-123. Typing 'ABC-12' for an unlisted key matches listed ABC-123 by prefix, so the 'Open ABC-12 in Jira' row never appears, and nothing makes that row the selection when it does appear. This is the O4 and JS5 job ('type its key and press Return').",
+      "fix": "Add a find selection rule to sections 2.7.7 and 3. On every text change, select (a) an exact key match, else (b) the 'Open KEY in Jira' row when the text is key-shaped and equals no listed key (offer it even when prefix matches exist), else (c) the first visible match in section order. With no match, clear the selection. E1 then shows the find statement and Return does nothing. When find is cleared, restore the selection from before find. The detail always shows a visible row.",
+      "effort": "S"
+    },
+    {
+      "id": "F3",
+      "severity": "S2",
+      "rule": "HON-04",
+      "description": "There is no outcome state for a successful move after which the issue leaves the query result, which is the usual case for a move to Done.",
+      "evidence": "Section 3 'Move succeeded' says: footnote 'Moved to {status}' from the status Jira reports after the refresh, and the 'row re-sorts into its new section'. STRUCTURE HON-04 says success copy reads the status Jira reports after the refresh. If the JQL excludes done or resolved issues, the refreshed snapshot no longer contains the key. No status is reported, rule 2.7.2 moves the selection to the next row, and the 4-second footnote has no issue to attach to. It either renders under a different issue, which misattributes the move, or does not render at all. The in-window notification is deleted (S-6), so the user gets no confirmation.",
+      "fix": "Keep move outcomes in IssueStore keyed by issue key, separate from the snapshot. When the moved key is missing from the refreshed snapshot, show this in the sync rail for 4 s and announce it: 'Moved {key}. It no longer matches your query.' That copy is backed by the 2xx response and the issue's absence, and it claims no status. Add a row for a move that succeeds while the refresh after it fails: 'Moved {key} · couldn't refresh'. Add fixtures moveSucceededLeftQuery and moveSucceededRefreshFailed.",
+      "effort": "S"
+    },
+    {
+      "id": "F4",
+      "severity": "S2",
+      "rule": "HON-01",
+      "description": "The status item shows the verified all-clear look in two states where nothing has been verified, which breaks R5 at the glance surface (Q2).",
+      "evidence": "(1) Capped: section 2.5 and section 8 Q1 say 'nothing when zero, N+ when capped', and no rule covers zero qualifying issues with a capped set. Ranking runs only on the fetched issues (A12). maxResults defaults to '10' (DefaultsExtensions.swift:21), and IssueCountTitle.isCapped is true whenever Cloud isLast == false or a nextPageToken is present, or a Server total is larger than the returned count. A user with more than 10 matching issues can have an overdue issue at position 11 while the menu bar shows the unmarked all-clear. The window says so in E9, but Q2 is answered without opening the window. (2) Loading with no cache: section 3 shows 'mark, no count', not dimmed, exactly like 'Fresh, all-clear'.",
+      "fix": "In sections 2.5, 3 and 4.1: when the set is capped and no fetched issue qualifies, show '0+' (the existing N+ idiom) with the label 'JiraBar, none of the 10 issues shown need you, more match your query'. During a first load with no cache, dim the mark (appearsDisabled), as in the other unverified states. Add both to the O3/R5 PopoverSummary fixture test. As an owner question, suggest ranking-friendly ordering or a higher maxResults in Settings.",
+      "effort": "S"
+    },
+    {
+      "id": "F5",
+      "severity": "S2",
+      "rule": "HON-01",
+      "description": "'Needs you' and the status item count describe any due or top-priority issue in the query as needing you, whoever it is assigned to.",
+      "evidence": "The section 2.5 rule checks due date, priority and stage, never the assignee. The validity of 'you' rests on assumption A1 ('the query returns the performer's own issues'), which has no validation step and is not enforced. The JQL is free text with no default or guidance (PreferencesView.swift:193-195: 'Use advanced search in Jira…'). The spec's own P0 sketch (section 2.2) shows an 'Unassigned' issue as the issue that needs you first. With a team or project query, the count includes teammates' due issues. That is the X1 noise and a wrong Q1 answer. Under HON-01 an assumption is a design input, not copy.",
+      "fix": "Count an issue as needing you only when it is assigned to the signed-in user. On Server, compare assignee.name with the X-AUSERNAME header that every response already carries (read today in JiraClient.validateCredentials). On Cloud, compare assignee.accountId with /rest/api/3/myself (the existing P11 probe), fetched once per credential change rather than per refresh. Decode accountId. Issues assigned to others or unassigned keep their reason label in their stage group but stay out of 'Needs you' and the count. Change the sketch example. Add 'include unassigned' as an alternative under section 8 Q4.",
+      "effort": "M"
+    },
+    {
+      "id": "F6",
+      "severity": "S2",
+      "rule": "IA-15",
+      "description": "Changing the selection or typing in find moves the list and the command rail, which breaks the master-detail-split promise that choosing a row changes only the detail.",
+      "evidence": "E1 sits above the list. Its height varies with the summary (1 to 6 lines of .title3), whether a reason line is present, whether Move is present, and whether it shows an all-clear statement. Section 2.1 says 'Height follows content'. Each arrow press or click therefore resizes the popover or pushes the list down by up to about 100 pt (estimate, no render). On a double-click, the open gesture, the second click can land on a different row once the first has shifted the list. Find filtering also resizes the popover on each keystroke while it is under the height cap, so the bottom rail jumps. Section 2.7.2 promises 'List order and scroll position do not jump while the window is open'.",
+      "fix": "Give E1 a constant height. Reserve its whole line budget whatever the content holds, and lower the summary cap to 3 lines to pay for it. The full text stays in the accessibility label and in Jira. Freeze the popover height while it is open and recompute it only on open, or when moving between the issue state and a no-list state such as empty or unconfigured. Add a Phase 1 fixture pair (1-line and 6-line summaries) whose screenshots must show identical row positions.",
+      "effort": "M"
+    },
+    {
+      "id": "F7",
+      "severity": "S3",
+      "rule": "CONT-03",
+      "description": "'Updated' means two different times in the same window, which undoes the R1 separation the spec sets out to keep.",
+      "evidence": "The sync rail reads 'Updated 2 min ago' (last successful fetch). The marker reads 'Updated' (changed in Jira since the last look) and shows beside the reason line in E1 (section 2.2 sketch, E8 'Updated'). The facts line says 'Changed in Jira 3 h ago' for that same Jira time.",
+      "fix": "Rename the marker 'Changed', to match 'Changed in Jira'. Keep 'Updated {age}' for fetch time only. Update sections 2.7.6, 4.3 and 4.4.",
+      "effort": "S"
+    },
+    {
+      "id": "F8",
+      "severity": "S3",
+      "rule": "CONT-01",
+      "description": "Transition names appear where a status belongs, so pending and failure copy reads 'Moving to Start Progress…'.",
+      "evidence": "Section 3 and section 4.3 use 'Moving to {transition}…' and 'move {key} to {transition}'. Jira transition names are often verbs ('Start Progress', 'Resolve Issue'). The Transition DTO decodes only name and id (JiraDtos.swift:83-91), so the target status is not available to the copy.",
+      "fix": "Decode the transition's target status (`to.name`, from the same expand=transitions payload; confirm in Cloud and Server fixtures). Use it in 'Moving to {status}…' and in the failure copy. Keep the transition name as the menu item label. If `to` is missing, fall back to 'Moving {key}…'.",
+      "effort": "S"
+    },
+    {
+      "id": "F9",
+      "severity": "S3",
+      "rule": "STATE-05",
+      "description": "Due-based reasons depend on the local day, but nothing re-ranks at midnight or on a clock or time zone change.",
+      "evidence": "NeedsYouPolicy.rank(_:today:calendar:) takes today as input (section 6.2), but no trigger re-evaluates the cached snapshot. When stale or offline overnight, the dimmed count and labels such as 'Due tomorrow' or 'Overdue by 2 days' stay a day out of date until the next successful fetch.",
+      "fix": "Re-rank the cached snapshot, without a request, on NSCalendarDayChanged, NSSystemClockDidChange and NSSystemTimeZoneDidChange, and refresh the status item and labels. Add a test across midnight.",
+      "effort": "S"
+    },
+    {
+      "id": "F10",
+      "severity": "S3",
+      "rule": "HON-01",
+      "description": "Some failure copy states causes or behaviour that the supplied facts and the mechanism do not support.",
+      "evidence": "(1) 'Jira didn't accept your API token' on Cloud: Cloud auth is email plus token (P11, JiraAuth), so a 401 can equally mean the wrong email. Server 403 is folded into sign-in rejected. (2) 'Move failed, gone: 404, {key} no longer exists, or you no longer have access' and 'other: 400 or 409': P15 and P16 supply only 400 and 401/403 semantics. (3) Offline with no cache: 'Issues will load when you're connected.' There is no reachability observer in the spec, so loading depends on the timer, which can be up to 1440 min.",
+      "fix": "(1) {credential} becomes 'email and API token' (Cloud) and 'username and password' (Server basic), and stays 'personal access token' for PAT. Use a neutral 'Jira refused access' for Server 403. (2) Treat 404 and 409 as unverified. Use 'Jira didn't allow this move ({code}).' and refresh, which states only what was received. (3) Either add a network-path observer that refreshes on reconnect, or change the copy to 'Try again when you're connected.'",
+      "effort": "S"
+    },
+    {
+      "id": "F11",
+      "severity": "S3",
+      "rule": "BRIEF-R6",
+      "description": "Brief R6 asks for discoverable Help without a Dock icon. Neither the More menu nor the secondary-click menu has a Help entry.",
+      "evidence": "The section 2.2 More menu has Open search results, Create issue, About JiraBar and Quit JiraBar. The section 4.4 secondary menu has Refresh, Settings…, About, Quit and the update notice. The only help is the status item's accessibility help text.",
+      "fix": "Add 'JiraBar Help' to the More menu and the secondary menu, opening a destination the owner supplies (for example the project README). If none is supplied, record R6 Help as an owner question in section 8 rather than inventing one.",
+      "effort": "S"
+    },
+    {
+      "id": "F12",
+      "severity": "S3",
+      "rule": "STATE-01",
+      "description": "As specified, the unconfigured state never triggers for a new Server user, and its status item contradicts section 1.",
+      "evidence": "Unconfigured triggers when 'site, credential or query missing'. Defaults.Keys.jiraHost defaults to 'https://jira.example.com' (DefaultsExtensions.swift:17), not empty, so a Server user who has not set a host gets 'Can't reach jira.example.com' instead of 'Connect JiraBar to Jira'. Section 1 says an exclamation symbol shows 'when JiraBar needs action', but the section 3 Unconfigured row is 'mark, dim, no count' with no '!'.",
+      "fix": "Treat the placeholder host default as missing in SyncState.configuration. Either give Unconfigured the '!' variant or reword section 1 so the two agree.",
+      "effort": "S"
+    },
+    {
+      "id": "F13",
+      "severity": "S3",
+      "rule": "STATE-01",
+      "description": "When several sync conditions hold at once, nothing says which one the sync rail and status item show.",
+      "evidence": "The section 3 rows are written as exclusive, but their triggers overlap: stale and sign-in rejected, offline and query rejected, failed once and stale, capped and stale. Each row prescribes a different rail line and button, and a different status item variant (dim, '!', '+').",
+      "fix": "Add a precedence list to section 3 and implement it in PopoverSummary: action needed (sign-in, query, site) > unconfigured > offline or unreachable > server error or unreadable > stale > failed once > fresh. Capped '+' and dim combine with any of these, and '!' overrides the count. Add fixtures for each combination.",
+      "effort": "S"
+    },
+    {
+      "id": "F14",
+      "severity": "S3",
+      "rule": "LOOP-04",
+      "description": "The supersession ledger, which the owner's UI ownership rule requires, leaves out several changes to the owner's current UI and one data-retention change.",
+      "evidence": "Section 11 lists S-1 to S-12. Missing: the Refresh menu item becomes an icon-only rail button; About and Quit move into More; 'Quit' becomes 'Quit JiraBar'; 'Open Search results' becomes 'Open search results'; the 'Transition to...' submenu header is removed (it is in CONTRACT DELETED but not the ledger). Also missing: P12 'Nothing is cached across launches' becomes issue summaries persisted in plain text in the container (A9, D5), which the owner has not been asked about.",
+      "fix": "Add ledger rows S-13 to S-17 with both versions for each UI change. Add the cache as section 8 Q5, with the alternative 'memory-only, as today'.",
+      "effort": "S"
+    },
+    {
+      "id": "F15",
+      "severity": "S3",
+      "rule": "ACT-15",
+      "description": "The → Move path cannot be built as specified, and it puts a team-visible Jira write two keystrokes from opening, on the same Return key that opens issues.",
+      "evidence": "E7 is a SwiftUI Menu (section 2.2, 'MoveMenu'). Apple's documentation for SwiftUI Menu lists only initializers (checked 2026-12-22) and no way to open it from a key press. NSMenu.popUp(positioning:at:in:) exists but is not named. The O6 acceptance check is 'move the selected issue with → then Return'. → works when find is empty, which is the state on open, and Return is the primary Open key. Moves have no undo or confirmation, which falls short of the actions.md section 7 friction for a reversible, moderate-impact action.",
+      "fix": "Specify an AppKit NSMenu popped up at E7 with popUp(positioning:at:in:) for →, or drop →. Require an explicit highlight (↓) before Return commits, and verify in the Phase 3 keyboard run that no item is pre-highlighted. Change the O6 check to '→, ↓, Return'.",
+      "effort": "M"
+    },
+    {
+      "id": "F16",
+      "severity": "S3",
+      "rule": "STATE-04",
+      "description": "On needs-you rows, one-line rows at 380 pt leave roughly 18 to 25 characters for the summary. The trailing columns have no width budget.",
+      "evidence": "Estimate, no render. 356 pt usable, minus the stage symbol, a reason label ('Due tomorrow'), a marker ('Updated') and a key such as 'PLATFORM-1234' in .callout monospaced, leaves about 120 to 160 pt for the .body summary. Q4 scanning depends on the row summaries. Long keys and long reasons are not covered among the section 3 extremes.",
+      "fix": "Cap the trailing widths. Make the marker a symbol with an accessibility label, use short row reasons ('Overdue', 'Today', 'Tomorrow', 'P1 name'), and give the summary a minimum width. Add a longStrings fixture with long keys and all trailing items present.",
+      "effort": "M"
+    },
+    {
+      "id": "F17",
+      "severity": "S4",
+      "rule": "ACT-05",
+      "description": "Label length and consistency.",
+      "evidence": "'Open the rest in Jira' is 5 words. The remedies that lead to Settings are labelled four ways: 'Update in Settings', 'Fix in Settings', 'Open Settings', 'Edit query'.",
+      "fix": "Use 'Open in Jira' with the capped notice text as context, or 'Open all in Jira'. Use one pattern for Settings remedies: 'Open Settings', with the focus target named in the line above.",
+      "effort": "S"
+    },
+    {
+      "id": "F18",
+      "severity": "S4",
+      "rule": "LOOP-03",
+      "description": "A traceability reference is wrong.",
+      "evidence": "Section 2.7.6 cites 'A10' for the marker baseline stored in the cache file. In FRAME, A10 is click routing and A9 is the cache, which holds the seen baseline.",
+      "fix": "Change the reference to A9.",
+      "effort": "S"
+    },
+    {
+      "id": "F19",
+      "severity": "S4",
+      "rule": "MODE-05",
+      "description": "Render lead: the 150 ms detail cross-fade on every selection change may lag during rapid arrow scanning.",
+      "evidence": "Section 2.3 specifies the cross-fade on every selection change. The owner brief allows motion that explains change, so this is not filed as a HIER-04d non-compliance. Held ↓ repeats faster than 150 ms.",
+      "fix": "In Phase 1 previews, check held-arrow scanning. If the fades stack up, make selection swaps immediate and keep motion for the row re-sort after a move.",
+      "effort": "S"
+    }
+  ],
+  "principlesPass": {
+    "index": "assets/principles-index.json filtered to modes operate or *",
+    "nonCompliant": [
+      "A11Y-07 (F1)",
+      "HON-04 (F3)",
+      "DASH-16/IA-21 relate to F2 (filter effects on selection), filed under ACT-02"
+    ],
+    "judgedCompliant": [
+      "IA-04",
+      "IA-05",
+      "IA-08",
+      "IA-20",
+      "COMP-14",
+      "DASH-08",
+      "DASH-09",
+      "DASH-18",
+      "ACT-12",
+      "ACT-13",
+      "ACT-18",
+      "MODE-08",
+      "MODE-09",
+      "MODE-10",
+      "HIER-13",
+      "STATE-03"
+    ],
+    "contestedAndNotFiled": "HIER-04d and MODE-05: the selection cross-fade conflicts with the strict reading, but the owner brief supplies 'motion explains change'. Recorded as the F19 lead.",
+    "traceability": "STRUCTURE.md has Principles applied; no traceability finding."
+  },
+  "job12Trace": [
+    "Open in Jira to <site>/browse/KEY: P6",
+    "Updated {age}, fetch time: R1 (built)",
+    "Changed in Jira {age}: R1 + the `updated` field added in section 6.1 (A2)",
+    "Needs you and its reasons: R4 label + A5 rule (built); the 'you' claim rests on A1 (F5)",
+    "Showing 10 of 23 / first 10: P3, IssueCountTitle; Cloud has no total (section 14)",
+    "Needs you checks only these: A12 (built)",
+    "Move pending, succeeded, needs fields: P7, P15; 404 and 409 cause copy has no supplied source (F10)",
+    "Sign-in rejected 401/403, query rejected 400: P16; credential named too narrowly (F10)",
+    "Invalid site: P14 / JiraEndpoints nil",
+    "Offline with cache, showing issues from {age}: A9 cache (built)",
+    "Issues will load when you're connected: no mechanism specified (F10)",
+    "New version available, last: P8",
+    "Notifications only when the window is closed: P9 + section 2.7.5 (built)",
+    "Click to show issues, Control-click for commands: A10 (built)"
+  ],
+  "steelman": [
+    "Keep the NSMenu, reordered: this is Apple's default for menu bar extras (the packet's HIG quote). Put a 'Needs you' section first with the reason on each item's second line, the sync age as a disabled first item, stage-ordered groups, and the transition submenus that already exist. AppKit supplies arrow, Return and type-select navigation, a menu has no activation or focus-return problem, no popover sizing or layout shift (F6), no notch anchoring risk, and no new controller. It serves Q1 to Q4, Q6, Q7 and Q9. It loses find filtering (Q5) and the full-summary detail; an 'Open issue by key…' item could cover Q5.",
+    "Flat list with inline reasons and no detail (rejected in D2): at 380 x 620 pt or less, the detail takes about half the height for one issue. A flat list shows about twice as many rows, keeps today's click-to-open (so S-3 needs no owner reversal), and removes the selection-driven shift (F6) and the ambiguous Return target (F2). Due, priority and changed time fit on a second row line, as in today's menu.",
+    "MenuBarExtra(.window) was rejected because it has no documented way to open or close the window from code. That is consistent with the frozen API table, and the rejection is sound."
+  ],
+  "gate": {
+    "decision": "REDESIGN",
+    "score": 93,
+    "maxScore": 140,
+    "dimensions": {
+      "D1": 3,
+      "D2": 3,
+      "D3": 3,
+      "D4": 2,
+      "D5": 2,
+      "D6": 3,
+      "D7": 2,
+      "D8": 3,
+      "D9": 3
+    },
+    "reason": "Five S2 findings exceed the Redesign threshold (more than 4). One S1 (A11Y-07) fails the gate, and D7 = 2 is below the floor of 3. The score of 93/140 alone would be Revise. D1 and D2 are 3, so purpose and architecture hold, and every S2 can be fixed inside the current structure; F6 is the only one that changes layout. D3, D7, D8 and D9 are scored from the specification only, and their render checks are blocked."
+  },
+  "fixList": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F5",
+    "F6",
+    "F7",
+    "F8",
+    "F9",
+    "F10",
+    "F11",
+    "F12",
+    "F13",
+    "F14",
+    "F15",
+    "F16",
+    "F17",
+    "F18",
+    "F19"
+  ],
+  "working": [
+    "The two freshness times are kept apart: fetch age in the rail, 'Changed in Jira' in the detail. The budget is never rendered, past budget the status item dims, and a first failure never shows '0'.",
+    "Moves are pessimistic, with the outcome taken only from Jira's response and no undo claimed.",
+    "The section 3 state matrix has an announcement column, and in-window feedback replaces notifications while the window is open.",
+    "Native popover material only: no glass in the content layer and no glass-on-glass buttons.",
+    "One request per refresh, with ranking fields added to the same search, and a cache that holds no credentials and is invalidated by the query signature.",
+    "Typing a key and pressing Return opens it, listed or not (once F2 fixes selection).",
+    "The Domain and Presentation split, with PopoverSummary resolving all copy, so section 4 is unit-testable.",
+    "A supersession ledger with both versions for each owner-UI change (to be completed by F14)."
+  ],
+  "limitations": [
+    "Specification-only review. Visual, contrast, responsive and render-accessibility checks are blocked, not passed. A11Y-07 is failed from the specification alone.",
+    "Layout figures in F6 and F16 are estimates from declared type roles and widths, not measurements.",
+    "NSStatusItem.isVisible is documented as 'whether the menu bar currently displays the status item'. Whether it reports notch occlusion is not documented, so the section 2.1 reopen rule ('if the status item is visible') is unverified until the Phase 6 hardware run.",
+    "The spec's claim that semantic text styles grow 'at the largest system text size' on macOS was not verified.",
+    "SF Symbol names were not checked.",
+    "Jira API facts beyond the packet (transition `to` status, Cloud /myself accountId) are given as fixes to confirm against fixtures, not as established facts.",
+    "Source lint is not applicable to a Markdown specification."
+  ],
+  "reviewValidity": {
+    "sourceHash": "629d6447f58c24b5487794f27f04a3e5f05644fea471d9f76ff4b6d6482a6116",
+    "contractHash": "f561b5079d497d7c801d2c3123551ca4fb2499221dfe87dbabed93e17341a592",
+    "packetHash": "750a7e414d435b17058c4d88d8f8d190e0342542df044cffc44ed3ccf3824c00",
+    "stale": true,
+    "staleSince": "2026-12-22",
+    "staleReason": "Revision 2 of DESIGN.md, FRAME.md, STRUCTURE.md and CONTRACT.md (plus PRODUCT.md P17 to P19 and JOBS.md E9) was written after this review to apply F1 to F19 and the owner decisions of 2026-12-22. The hashes above no longer match; this review does not grade revision 2. A fresh review from the re-frozen REVIEW-PACKET.md replaces it."
+  },
+  "reviewedAt": "2026-12-22"
+}
