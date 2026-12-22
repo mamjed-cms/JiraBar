@@ -161,6 +161,7 @@ extension AppDelegate {
     func openSearchResults() {
         guard let url = jiraClient.endpoints.searchResultsURL(jql: jql) else {
             logger.error("Invalid Jira configuration, cannot open search results")
+            sendNotification(body: "Invalid Jira configuration")
             return
         }
         NSWorkspace.shared.open(url)
@@ -170,6 +171,7 @@ extension AppDelegate {
     func openCreateNewIssue() {
         guard let url = jiraClient.endpoints.createIssueURL else {
             logger.error("Invalid Jira configuration, cannot open create issue page")
+            sendNotification(body: "Invalid Jira configuration")
             return
         }
         NSWorkspace.shared.open(url)
