@@ -5,6 +5,10 @@ import Foundation
 struct JiraResponse: Codable {
     /// Present in Jira Cloud responses only; absent in Server/Data Center.
     var isLast: Bool?
+    /// Present in Jira Cloud responses when more pages exist.
+    var nextPageToken: String?
+    /// Present in Server/Data Center responses: total number of matching issues.
+    var total: Int?
     var issues: [Issue]?
 }
 

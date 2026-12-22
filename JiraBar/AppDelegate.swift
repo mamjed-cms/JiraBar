@@ -72,7 +72,7 @@ extension AppDelegate {
         
         jiraClient.getIssuesByJql() { resp in
             if let issues = resp.issues {
-                self.statusBarItem.button?.title = String(issues.count)
+                self.statusBarItem.button?.title = IssueCountTitle.title(for: resp)
                 let issuesByStatus = Dictionary(grouping: issues) { $0.fields.status.name }
                     .sorted { $0.key < $1.key }
                 
