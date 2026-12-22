@@ -67,7 +67,8 @@ public class JiraClient {
 
     func getIssuesByJql(completion: @escaping @MainActor @Sendable (Result<JiraResponse, any Error>) -> Void) -> Void {
         guard let url = endpoints.searchURL else {
-            reportInvalidConfiguration("search URL")
+            // Not notified here: the caller gates background-refresh error notifications.
+            logger.error("Invalid Jira configuration, skipping search request")
             completion(.failure(JiraClientError.invalidConfiguration))
             return
         }
@@ -88,7 +89,6 @@ public class JiraClient {
                     case .failure(let error):
                         logger.error("Request failed: \(error.localizedDescription, privacy: .private)")
                         completion(.failure(error))
-                        sendNotification(body: error.localizedDescription)
                     }
                 }
             }

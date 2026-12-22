@@ -21,6 +21,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var timer: Timer? = nil
     /// True once a refresh has succeeded; until then a failed refresh shows the empty ("0") state.
     var hasLoadedOnce = false
+    /// Incremented on every refresh; identifies which refresh a completion belongs to.
+    var refreshGeneration = 0
+    /// Throttles error notifications from background refreshes.
+    var notificationGate = NotificationGate()
     
     var preferencesWindow: NSWindow?
     var aboutWindow: NSWindow?
@@ -70,6 +74,8 @@ extension AppDelegate {
     @objc
     func refreshMenu() {
         logger.debug("Refreshing menu")
+        refreshGeneration += 1
+        let generation = refreshGeneration
         
         jiraClient.getIssuesByJql() { result in
             let response: JiraResponse
@@ -77,7 +83,11 @@ extension AppDelegate {
             case .success(let resp):
                 response = resp
                 self.hasLoadedOnce = true
-            case .failure:
+                self.notificationGate.recordSuccess()
+            case .failure(let error):
+                if self.notificationGate.shouldNotify(message: error.localizedDescription, generation: generation) {
+                    sendNotification(body: error.localizedDescription)
+                }
                 // Keep the previous menu and count; only the very first failed load shows an empty menu.
                 if self.hasLoadedOnce { return }
                 response = JiraResponse()
