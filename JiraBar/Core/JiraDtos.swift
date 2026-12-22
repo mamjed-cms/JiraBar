@@ -89,3 +89,32 @@ struct Transition: Codable {
         case id
     }
 }
+
+//
+// MARK: errors
+//
+/// Jira's error body (P15, P16, P17): `errorMessages` for request-level problems, `errors` per field.
+struct JiraErrorBody: Codable {
+    var errorMessages: [String]?
+    var errors: [String: String]?
+
+    enum CodingKeys: String, CodingKey {
+        case errorMessages
+        case errors
+    }
+
+    /// `nil` when the body is missing or not Jira's error shape.
+    static func decode(_ body: Data?) -> JiraErrorBody? {
+        guard let body, !body.isEmpty else { return nil }
+        return try? JSONDecoder().decode(JiraErrorBody.self, from: body)
+    }
+
+    /// Jira's first non-empty `errorMessages` line.
+    var firstMessage: String? {
+        errorMessages?
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty }
+    }
+
+    var hasFieldErrors: Bool { !(errors ?? [:]).isEmpty }
+}
