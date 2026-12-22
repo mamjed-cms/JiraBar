@@ -90,7 +90,7 @@ extension AppDelegate {
                             .appendString(string: issue.key, color: "#888888")
                             .appendSeparator()
                             .appendIcon(iconName: "project", color: NSColor.gray)
-                            .appendString(string: issue.fields.assignee?.displayName ?? "Unassign", color: "#888888")
+                            .appendString(string: issue.fields.assignee?.displayName ?? "Unassigned", color: "#888888")
                             .appendSeparator()
                             .appendString(string: issue.fields.issuetype.name, color: "#888888")
                         
