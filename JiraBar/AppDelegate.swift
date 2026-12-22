@@ -36,15 +36,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         statusBarItem.menu = menu
         
-        timer = Timer.scheduledTimer(
-            timeInterval: Double(refreshRate * 60),
-            target: self,
-            selector: #selector(refreshMenu),
-            userInfo: nil,
-            repeats: true
-        )
-        timer?.fire()
-        RunLoop.main.add(timer!, forMode: .common)
+        scheduleRefreshTimer()
         
         NSApp.setActivationPolicy(.accessory)
         
@@ -64,6 +56,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 extension AppDelegate {
+    /// (Re)creates the repeating refresh timer and fires it once immediately.
+    /// Called at launch and when the Preferences window closes.
+    func scheduleRefreshTimer() {
+        timer?.invalidate()
+        let newTimer = Timer(timeInterval: RefreshInterval.seconds(forMinutes: refreshRate), repeats: true) { [weak self] _ in
+            self?.refreshMenu()
+        }
+        RunLoop.main.add(newTimer, forMode: .common)
+        timer = newTimer
+        newTimer.fire()
+    }
+    
     @objc
     func refreshMenu() {
         logger.debug("Refreshing menu")
@@ -252,15 +256,7 @@ extension AppDelegate {
         let window = notification.object as? NSWindow
         if let windowTitle = window?.title {
             if (windowTitle == "Preferences") {
-                timer?.invalidate()
-                timer = Timer.scheduledTimer(
-                    timeInterval: Double(refreshRate * 60),
-                    target: self,
-                    selector: #selector(refreshMenu),
-                    userInfo: nil,
-                    repeats: true
-                )
-                timer?.fire()
+                scheduleRefreshTimer()
             }
         }
     }
