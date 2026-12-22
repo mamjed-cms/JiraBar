@@ -40,7 +40,11 @@ private struct CloudPreferencesView: View {
     @FromKeychain(.jiraToken) var jiraToken
 
     @StateObject private var jiraTokenValidator = JiraTokenValidator()
-    @State private var orgNameState: String = ""
+    @State private var orgNameState: String
+
+    init() {
+        _orgNameState = State(initialValue: Defaults[.orgName])
+    }
 
     var body: some View {
         Spacer()
@@ -61,9 +65,6 @@ private struct CloudPreferencesView: View {
                         }
                         .labelsHidden()
                         .frame(width: 150)
-                        .onAppear {
-                            orgNameState = orgName
-                        }
 
                         Text(".atlassian.net")
                             .foregroundColor(.secondary)
@@ -110,7 +111,11 @@ private struct ServerPreferencesView: View {
     @FromKeychain(.jiraServerToken) var jiraToken
 
     @StateObject private var jiraTokenValidator = JiraTokenValidator()
-    @State private var jiraHostState: String = ""
+    @State private var jiraHostState: String
+
+    init() {
+        _jiraHostState = State(initialValue: Defaults[.jiraHost])
+    }
 
     var body: some View {
         Spacer()
@@ -124,9 +129,6 @@ private struct ServerPreferencesView: View {
                     }
                     .labelsHidden()
                     .frame(width: 280)
-                    .onAppear {
-                        jiraHostState = jiraHost
-                    }
                 }
 
                 Picker("Auth Type:", selection: $serverAuthType) {

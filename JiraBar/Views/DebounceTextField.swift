@@ -6,35 +6,51 @@
 //
 
 import SwiftUI
-import Combine
 
+/// Text field that reports edits through `valueChanged` after a short pause.
+/// A pending edit is flushed immediately on Return or when the field disappears (e.g. the
+/// Preferences window closes), so the last edit inside the debounce window is never lost.
 struct DebounceTextField: View {
     
-    @State var publisher = PassthroughSubject<String, Never>()
-    
-    @State var label: String
+    let label: String
     @Binding var value: String
     var valueChanged: ((_ value: String) -> Void)?
     
-    @State var debounceSeconds = 0.5
+    let debounceSeconds = 0.5
+    
+    @State private var debounceTask: Task<Void, Never>?
+    @State private var hasPendingChange = false
     
     var body: some View {
         TextField(label, text: $value)
             .disableAutocorrection(true)
             .textFieldStyle(.roundedBorder)
-            .onChange(of: value) { value in
-                publisher.send(value)
+            .onChange(of: value) { _ in
+                scheduleFlush()
             }
-            .onReceive(
-                publisher.debounce(
-                    for: .seconds(debounceSeconds),
-                    scheduler: DispatchQueue.main
-                )
-            ) { value in
-                if let valueChanged = valueChanged {
-                    valueChanged(value)
-                }
+            .onSubmit(flush)
+            .onDisappear(perform: flush)
+    }
+    
+    private func scheduleFlush() {
+        hasPendingChange = true
+        debounceTask?.cancel()
+        debounceTask = Task { @MainActor in
+            do {
+                try await Task.sleep(for: .seconds(debounceSeconds))
+            } catch {
+                return
             }
+            flush()
+        }
+    }
+    
+    private func flush() {
+        debounceTask?.cancel()
+        debounceTask = nil
+        guard hasPendingChange else { return }
+        hasPendingChange = false
+        valueChanged?(value)
     }
 }
 
