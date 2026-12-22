@@ -13,7 +13,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     @Default(.refreshRate) var refreshRate
     @Default(.jql) var jql
 
-    let jiraClient = JiraClient()
+    /// Built on first use (the first refresh at launch), so fixture mode never constructs it.
+    lazy var jiraClient = JiraClient()
 
     var statusBarItem: NSStatusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let menu: NSMenu = NSMenu()
@@ -30,8 +31,19 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     var preferencesWindow: NSWindow?
     var aboutWindow: NSWindow?
+
+    #if DEBUG
+    /// Set only when launched with `-JiraBarFixture <state>` (DESIGN §7.1).
+    var fixtureSession: FixtureSession?
+    #endif
     
     func applicationDidFinishLaunching(_ aNotification: Notification) {
+        #if DEBUG
+        if let command = FixtureLaunchOptions.parse(ProcessInfo.processInfo.arguments) {
+            startFixtureMode(command)
+            return
+        }
+        #endif
         NotificationCenter.default.addObserver(self, selector: #selector(AppDelegate.windowClosed), name: NSWindow.willCloseNotification, object: nil)
         guard let statusButton = statusBarItem.button else { return }
         let icon = NSImage(named: "mark-gradient-white-jira")
@@ -341,3 +353,39 @@ extension AppDelegate {
         }
     }
 }
+
+#if DEBUG
+extension AppDelegate {
+    /// Fixture mode replaces the refresh path: no `JiraClient`, Keychain, cache, notification, timer or
+    /// update check. Without the argument this is never reached and the app behaves as before.
+    private func startFixtureMode(_ command: FixtureLaunchOptions.Command) {
+        switch command {
+        case .list:
+            print(FixtureLaunchOptions.catalogueListing, terminator: "")
+            exit(0)
+        case .unknown(let name):
+            let message = "Unknown fixture \"\(name)\". Fixtures:\n" + FixtureLaunchOptions.catalogueListing
+            FileHandle.standardError.write(Data(message.utf8))
+            exit(FixtureLaunchOptions.unknownFixtureExitStatus)
+        case .run(let options):
+            NSApp.setActivationPolicy(.accessory)
+            switch options.appearance {
+            case .light?: NSApp.appearance = NSAppearance(named: .aqua)
+            case .dark?: NSApp.appearance = NSAppearance(named: .darkAqua)
+            case nil: break
+            }
+            let session = FixtureSession(options: options)
+            fixtureSession = session
+            session.start(statusItem: statusBarItem)
+        }
+    }
+
+    /// Finder or Spotlight reopen shows the reopen panel, in fixture mode only (§7.1); the real path waits
+    /// for phase 2 and keeps the default behaviour.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard let fixtureSession else { return true }
+        fixtureSession.showReopenPanel()
+        return false
+    }
+}
+#endif
