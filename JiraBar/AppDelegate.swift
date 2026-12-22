@@ -21,6 +21,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var timer: Timer? = nil
     /// True once a refresh has succeeded; until then a failed refresh shows the empty ("0") state.
     var hasLoadedOnce = false
+    /// Release page of a newer version, set when the launch update check finds one.
+    var latestReleaseURL: URL?
     /// Incremented on every refresh; identifies which refresh a completion belongs to.
     var refreshGeneration = 0
     /// Throttles error notifications from background refreshes.
@@ -103,6 +105,13 @@ extension AppDelegate {
         }
     }
     
+    private func makeUpdateItem() -> NSMenuItem? {
+        guard let url = latestReleaseURL else { return nil }
+        let item = NSMenuItem(title: "New version available", action: #selector(self.openLink), keyEquivalent: "")
+        item.representedObject = url
+        return item
+    }
+    
     /// Builds the complete list of menu items off-screen so the visible menu is replaced in one step.
     private func makeMenuItems(for resp: JiraResponse) -> [NSMenuItem] {
         var items: [NSMenuItem] = []
@@ -169,6 +178,10 @@ extension AppDelegate {
         items.append(NSMenuItem(title: "Preferences...", action: #selector(self.openPreferencesWindow), keyEquivalent: ","))
         items.append(NSMenuItem(title: "About JiraBar", action: #selector(self.openAboutWindow), keyEquivalent: ""))
         items.append(NSMenuItem(title: "Quit", action: #selector(self.quit), keyEquivalent: ""))
+        
+        if let updateItem = makeUpdateItem() {
+            items.append(updateItem)
+        }
         
         return items
     }
@@ -296,9 +309,12 @@ extension AppDelegate {
         GithubClient().getLatestRelease { latestRelease in
             if let latestRelease = latestRelease {
                 if VersionComparator.isNewer(latestTag: latestRelease.tagName, than: currentVersion) {
-                    let newVersionItem = NSMenuItem(title: "New version available", action: #selector(self.openLink), keyEquivalent: "")
-                    newVersionItem.representedObject = URL(string: latestRelease.htmlUrl)
-                    self.menu.addItem(newVersionItem)
+                    self.latestReleaseURL = URL(string: latestRelease.htmlUrl)
+                    // If a menu was already built, append the item now (every rebuild adds it itself).
+                    if !self.menu.items.isEmpty, !self.menu.items.contains(where: { $0.title == "New version available" }),
+                       let updateItem = self.makeUpdateItem() {
+                        self.menu.addItem(updateItem)
+                    }
                 }
             }
         }
