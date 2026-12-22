@@ -26,9 +26,6 @@ public class GithubClient {
                          completion(latestRelease)
                      case .failure(let error):
                          completion(nil)
-                         if let data = response.data {
-                             let json = String(data: data, encoding: String.Encoding.utf8)
-                         }
                          sendNotification(body: error.localizedDescription)
                      }
                  }

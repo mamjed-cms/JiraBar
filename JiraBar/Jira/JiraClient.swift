@@ -198,7 +198,13 @@ func sendNotification(title: String = "JiraBar Error", body: String = "") {
     identifier: uuidString,
     content: content, trigger: nil)
 
-  let notificationCenter = UNUserNotificationCenter.current()
-  notificationCenter.requestAuthorization(options: [.alert, .sound]) { _, _ in }
-  notificationCenter.add(request)
+  _ = NotificationAuthorization.requested
+  UNUserNotificationCenter.current().add(request)
+}
+
+/// Authorization is requested lazily, once, on the first notification (same moment as before).
+private enum NotificationAuthorization {
+    static let requested: Void = {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+    }()
 }
