@@ -9,6 +9,9 @@ import SwiftUI
 import Defaults
 import KeychainAccess
 import Foundation
+import os
+
+private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "JiraBar", category: "Keychain")
 
 typealias FromKeychain = KeychainStorage
 typealias KeychainKeys = KeychainAccessKey
@@ -47,35 +50,35 @@ struct KeychainStorage: DynamicProperty {
 private class ObservableString: ObservableObject {
 
     let key: KeychainAccessKey
-    var currentValue: String? = nil
+    private let secret: CachedSecret
     
     init(_ key: KeychainAccessKey) {
         self.key = key
+        let name = key.keyName
+        self.secret = CachedSecret(
+            read: { try Keychain().get(name) },
+            write: { newValue in
+                if newValue.isEmpty {
+                    // Keychain does not want to save empty value
+                    try Keychain().remove(name)
+                } else {
+                    try Keychain().set(newValue, key: name)
+                }
+            }
+        )
     }
     
     var value: String {
         get {
-            if currentValue == nil {
-                currentValue = try? Keychain().get(key.keyName) ?? ""
+            secret.value { [key] error in
+                logger.error("Keychain read failed for \(key.keyName, privacy: .public): \(error.localizedDescription, privacy: .public)")
             }
-            
-            return currentValue!
         }
         
         set {
             objectWillChange.send()
-            
-            do {
-                currentValue = newValue
-
-                if currentValue!.isEmpty {
-                    // Keychain does not want to save empty value
-                    try Keychain().remove(key.keyName)
-                } else {
-                    try Keychain().set(currentValue!, key: key.keyName)
-                }
-            } catch let error {
-                fatalError("\(error)")
+            secret.set(newValue) { [key] error in
+                logger.error("Keychain write failed for \(key.keyName, privacy: .public): \(error.localizedDescription, privacy: .public)")
             }
         }
     }
