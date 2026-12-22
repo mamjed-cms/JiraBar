@@ -20,8 +20,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     var timer: Timer? = nil
     
-    var preferencesWindow: NSWindow!
-    var aboutWindow: NSWindow!
+    var preferencesWindow: NSWindow?
+    var aboutWindow: NSWindow?
     
     var unknownPersonAvatar: NSImage!
     
@@ -140,7 +140,7 @@ extension AppDelegate {
             self.menu.addItem(createNewItem)
             
             self.menu.addItem(.separator())
-            self.menu.addItem(withTitle: "Preferences...", action: #selector(self.openPrefecencesWindow), keyEquivalent: "")
+            self.menu.addItem(withTitle: "Preferences...", action: #selector(self.openPreferencesWindow), keyEquivalent: "")
             self.menu.addItem(withTitle: "About JiraBar", action: #selector(self.openAboutWindow), keyEquivalent: "")
             self.menu.addItem(withTitle: "Quit", action: #selector(self.quit), keyEquivalent: "")
         }
@@ -188,76 +188,73 @@ extension AppDelegate {
     }
     
     @objc
-    func openPrefecencesWindow(_: NSStatusBarButton?) {
+    func openPreferencesWindow(_ sender: Any?) {
         logger.debug("Open preferences window")
         let contentView = PreferencesView()
-        if preferencesWindow != nil {
-            preferencesWindow.close()
-        }
-        preferencesWindow = NSWindow(
+        preferencesWindow?.close()
+        let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 100, height: 100),
             styleMask: [.closable, .titled],
             backing: .buffered,
             defer: false
         )
+        window.isReleasedWhenClosed = false
+        preferencesWindow = window
         
-        preferencesWindow.title = "Preferences"
-        preferencesWindow.contentView = NSHostingView(rootView: contentView)
-        preferencesWindow.makeKeyAndOrderFront(nil)
-        preferencesWindow.styleMask.remove(.resizable)
+        window.title = "Preferences"
+        window.contentView = NSHostingView(rootView: contentView)
+        window.makeKeyAndOrderFront(nil)
+        window.styleMask.remove(.resizable)
         
         // allow the preference window can be focused automatically when opened
         NSApplication.shared.activate(ignoringOtherApps: true)
         
-        let controller = NSWindowController(window: preferencesWindow)
+        let controller = NSWindowController(window: window)
         controller.showWindow(self)
         
-        preferencesWindow.center()
-        preferencesWindow.orderFrontRegardless()
+        window.center()
+        window.orderFrontRegardless()
     }
     
     @objc
-    func openAboutWindow(_: NSStatusBarButton?) {
+    func openAboutWindow(_ sender: Any?) {
         logger.debug("Open about window")
         let contentView = AboutView()
-        if aboutWindow != nil {
-            aboutWindow.close()
-        }
-        aboutWindow = NSWindow(
+        aboutWindow?.close()
+        let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 240, height: 340),
             styleMask: [.closable, .titled],
             backing: .buffered,
             defer: false
         )
+        window.isReleasedWhenClosed = false
+        aboutWindow = window
         
-        aboutWindow.title = "About"
-        aboutWindow.contentView = NSHostingView(rootView: contentView)
-        aboutWindow.makeKeyAndOrderFront(nil)
-        aboutWindow.styleMask.remove(.resizable)
+        window.title = "About"
+        window.contentView = NSHostingView(rootView: contentView)
+        window.makeKeyAndOrderFront(nil)
+        window.styleMask.remove(.resizable)
         
         // allow the preference window can be focused automatically when opened
         NSApplication.shared.activate(ignoringOtherApps: true)
         
-        let controller = NSWindowController(window: aboutWindow)
+        let controller = NSWindowController(window: window)
         controller.showWindow(self)
         
-        aboutWindow.center()
-        aboutWindow.orderFrontRegardless()
+        window.center()
+        window.orderFrontRegardless()
     }
     
     @objc
-    func quit(_: NSStatusBarButton) {
+    func quit(_ sender: Any?) {
         logger.debug("User click Quit")
         NSApplication.shared.terminate(self)
     }
     
     @objc
     func windowClosed(notification: NSNotification) {
-        let window = notification.object as? NSWindow
-        if let windowTitle = window?.title {
-            if (windowTitle == "Preferences") {
-                scheduleRefreshTimer()
-            }
+        if let window = notification.object as? NSWindow, window === preferencesWindow {
+            scheduleRefreshTimer()
         }
     }
     
