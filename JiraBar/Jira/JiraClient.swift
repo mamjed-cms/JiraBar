@@ -73,7 +73,7 @@ public class JiraClient {
 
         AF.request(url, method: .get, parameters: parameters, headers: authHeaders())
             .validate(statusCode: 200..<300)
-            .responseDecodable(of: JiraResponse.self) { response in
+            .responseDecodable(of: JiraResponse.self, queue: .main) { response in
                 MainActor.assumeIsolated {
                     switch response.result {
                     case .success(let response):
@@ -96,7 +96,7 @@ public class JiraClient {
 
         AF.request(url, method: .get, parameters: nil, headers: authHeaders())
             .validate(statusCode: 200..<300)
-            .responseDecodable(of: TransitionsResponse.self) { response in
+            .responseDecodable(of: TransitionsResponse.self, queue: .main) { response in
                 MainActor.assumeIsolated {
                     switch response.result {
                     case .success(let response):
@@ -126,7 +126,7 @@ public class JiraClient {
 
         AF.request(url, method: .post, parameters: parameters, encoding: JSONEncoding.default, headers: headers)
             .validate(statusCode: 200..<300)
-            .response { response in
+            .response(queue: .main) { response in
                 MainActor.assumeIsolated {
                     switch response.result {
                     case .success:
@@ -151,7 +151,7 @@ public class JiraClient {
             }
             AF.request(url, method: .get, parameters: nil, headers: authHeaders())
                 .validate(statusCode: 200..<300)
-                .response { response in
+                .response(queue: .main) { response in
                     MainActor.assumeIsolated {
                         switch response.result {
                         case .success:  completion(true)
@@ -172,7 +172,7 @@ public class JiraClient {
             let parameters: [String: any Sendable] = ["jql": "reporter = currentUser()", "maxResults": 1]
             AF.request(url, method: .get, parameters: parameters, headers: authHeaders())
                 .validate(statusCode: 200..<300)
-                .responseData { response in
+                .responseData(queue: .main) { response in
                     MainActor.assumeIsolated {
                         switch response.result {
                         case .success:

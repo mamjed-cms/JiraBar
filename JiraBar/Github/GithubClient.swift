@@ -21,7 +21,7 @@ public class GithubClient {
                         encoding: JSONEncoding.default,
                         headers: headers)
                  .validate(statusCode: 200..<300)
-                 .responseDecodable(of: LatestRelease.self) { response in
+                 .responseDecodable(of: LatestRelease.self, queue: .main) { response in
                      MainActor.assumeIsolated {
                          switch response.result {
                          case .success(let latestRelease):

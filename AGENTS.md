@@ -48,6 +48,7 @@ Practical guidance for AI agents working on JiraBar.
 - Use Alamofire with closure-based callbacks (current project style)
 - Keep auth/header construction centralized in `JiraClient`
 - Handle Cloud vs Server differences explicitly (URL, API version, auth type)
+- Response handlers must stay on the main queue (`queue: .main`), because they use `MainActor.assumeIsolated`, which traps on any other queue
 
 ## Build and Verify
 
