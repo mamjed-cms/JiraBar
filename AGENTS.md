@@ -21,6 +21,8 @@ Practical guidance for AI agents working on JiraBar.
   - `JiraEndpoints.swift`: every Jira URL (validates org name, percent-encodes issue keys and JQL; returns nil for invalid input)
   - `JiraAuth.swift`: request headers per instance/auth type
   - `VersionComparator.swift`: update check comparison against the GitHub `tag_name`
+  - `NotificationGate.swift`: throttles background-refresh error notifications (one per refresh generation; identical message not repeated until a successful refresh)
+  - `IssueCountTitle.swift`: status bar title, with a trailing `+` when more issues match than were returned
   - `CachedSecret.swift`, `RefreshInterval.swift`, `JiraTypes.swift`, `JiraDtos.swift`, `GithubDtos.swift`
 
 ## Auth and Instance Model
@@ -48,6 +50,9 @@ Practical guidance for AI agents working on JiraBar.
 - Use Alamofire with closure-based callbacks (current project style)
 - Keep auth/header construction centralized in `JiraClient`
 - Handle Cloud vs Server differences explicitly (URL, API version, auth type)
+- Transitions arrive with the search itself (`expand=transitions` on `/rest/api/3/search/jql` and `/rest/api/2/search`); there is no per-issue transitions GET. `transitionsURL` is used only for the transition POST.
+- `getIssuesByJql` returns a `Result`: on failure `AppDelegate` keeps the previous menu and count, and error notifications for background refreshes go through `NotificationGate`. User-initiated actions and the launch update check notify directly.
+- Each refresh bumps `refreshGeneration`; completions from older generations are dropped, and the menu is built off-screen and swapped in one step.
 - Response handlers must stay on the main queue (`queue: .main`), because they use `MainActor.assumeIsolated`, which traps on any other queue
 
 ## Build and Verify
@@ -72,6 +77,7 @@ Practical guidance for AI agents working on JiraBar.
   - `NSImage.tint` still uses `lockFocus`: the drawing-handler replacement renders at display resolution, so output would differ
 - Network callbacks use closures. `JiraClient`/`GithubClient` are `@MainActor` and their completions are `@MainActor @Sendable`.
 - Defaults is imported with `@preconcurrency` because `Defaults.Key` is not `Sendable` upstream.
+- The app runs as an agent (`INFOPLIST_KEY_LSUIElement = YES`) and also calls `setActivationPolicy(.accessory)`; both are intentional.
 - `Main.storyboard` has an unreachable "Window Controller" warning (storyboard changes were out of scope).
 
 ## Entitlements
