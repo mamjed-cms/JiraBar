@@ -21,6 +21,15 @@ extension NSMutableAttributedString {
     }
     
     @discardableResult
+    func appendString(string: String, color: NSColor) -> NSMutableAttributedString {
+        var attributes = [NSAttributedString.Key: AnyObject]()
+        attributes[.foregroundColor] = color
+        self.append(NSMutableAttributedString(string: string, attributes: attributes))
+        
+        return self
+    }
+    
+    @discardableResult
     func appendIcon(iconName: String, color: NSColor = NSColor.gray) -> NSMutableAttributedString {
         let image = NSImage(named: iconName)?.tint(color: color)
         image?.size = NSSize(width: 12, height: 12)

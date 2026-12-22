@@ -87,12 +87,12 @@ extension AppDelegate {
                             .appendString(string: issue.fields.summary.trunc(length: 50))
                             .appendNewLine()
                             .appendIcon(iconName: "hash", color: NSColor.gray)
-                            .appendString(string: issue.key, color: "#888888")
+                            .appendString(string: issue.key, color: NSColor.secondaryLabelColor)
                             .appendSeparator()
                             .appendIcon(iconName: "project", color: NSColor.gray)
-                            .appendString(string: issue.fields.assignee?.displayName ?? "Unassigned", color: "#888888")
+                            .appendString(string: issue.fields.assignee?.displayName ?? "Unassigned", color: NSColor.secondaryLabelColor)
                             .appendSeparator()
-                            .appendString(string: issue.fields.issuetype.name, color: "#888888")
+                            .appendString(string: issue.fields.issuetype.name, color: NSColor.secondaryLabelColor)
                         
                         
                         issueItem.attributedTitle = issueItemTitle
