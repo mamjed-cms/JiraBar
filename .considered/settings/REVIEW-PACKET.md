@@ -1,28 +1,28 @@
 # Considered review packet v1
 
-Prepared by the build context on 2026-12-22 for revision 4 of the `settings` specification and frozen. It contains evidence, not a defense of the design. Every snapshot below is copied byte for byte from the workspace file named in its heading as of this date, with that file's SHA-256 at freeze time; the reviewer does not need those files, and must not request the builder's reasoning. A later revision of the artifact re-freezes this packet; it is never edited in place.
+Prepared by the build context on 2026-12-22 for revision 5 of the `settings` specification and frozen. It contains evidence, not a defense of the design. Every snapshot below is copied byte for byte from the workspace file named in its heading as of this date, with that file's SHA-256 at freeze time; the reviewer does not need those files, and must not request the builder's reasoning. A later revision of the artifact re-freezes this packet; it is never edited in place.
 
 ## Reviewer instructions
 
-Review the artifact adversarially: find reasons it fails. Judge the artifact and evidence, not presumed intent. Do not request the builder's reasoning. Run the pass order and gate in the considered skill's `references/critique.md`, routing to `references/accessibility.md`, `references/states.md`, `references/actions.md`, `references/forms.md` and `references/hierarchy.md` only as findings require. Run every pass on the whole artifact; do not limit the review to what changed in revision 4. This is the first review of this surface: produce at least five findings including one S2 or higher, unless the review scope is explicitly blocked. Fill the steelman section below. Name what works so later fixes do not regress it.
+Review the artifact adversarially: find reasons it fails. Judge the artifact and evidence, not presumed intent. Do not request the builder's reasoning. Run the pass order and gate in the considered skill's `references/critique.md`, routing to `references/accessibility.md`, `references/states.md`, `references/actions.md`, `references/forms.md`, `references/ia.md` and `references/hierarchy.md` only as findings require. Run every pass on the whole artifact; do not limit the review to what changed in revision 5. This is the first review of this surface: produce at least five findings including one S2 or higher, unless the review scope is explicitly blocked. Fill the steelman section below. Name what works so later fixes do not regress it.
 
 No earlier review of `settings` exists. Reviews of the sibling surface `menu-bar-popover` exist in the workspace; they are not part of this packet: do not open them or use their findings. The cross-surface facts this artifact relies on are frozen below.
 
-The job record is `record: hypothesis`: run `JOB-12` (every product behaviour the artifact states must trace to the Product context snapshot, to an owner decision in the Frame snapshot (`OD-Q1`, `OD-Q2`, `OD-Q3`, `OD-Q7`, `OD-S1`), or to a frozen `menu-bar-popover` owner decision (`OD1` to `OD12`) below, never to the job trace). Where the Product context and an owner decision disagree, the owner decision is the newer fact: `OD-Q7` (2026-12-22) replaces the Product context's Data constraint "JQL default is empty (unconfigured)", which predates it. The delivery is a specification with no render: mark visual, responsive, contrast and render accessibility gates `blocked`, never `pass`, and say so in `limitations`. Sample values in the artifact are illustrative.
+The job record is `record: hypothesis`: run `JOB-12`. Every product behaviour the artifact states must trace to the Product context snapshot (including the Jira API and JQL facts P21 to P27), to an owner decision in the Frame snapshot (`OD-Q1` to `OD-Q8`, `OD-S1`, and the declined live count), or to a frozen `menu-bar-popover` owner decision (`OD1` to `OD12`) below, never to the job trace. The Frame snapshot's owner-decision rows are the current ones: they replace earlier rows with the same ids, which are not part of this packet. Labelled assumptions (`A#`) are design inputs, not facts; check that copy never states one as a product fact. The delivery is a specification with no render: mark visual, responsive, contrast and render accessibility gates `blocked`, never `pass`, and say so in `limitations`. Sample values in the artifact are illustrative.
 
 ## Review identity
 
 **Surface id:** `settings`
-**Review pass:** initial (revision 4)
+**Review pass:** initial (revision 5)
 **Fresh context:** to be set by the reviewer (`true` only if the reviewer has not seen the build conversation)
 **Review scope:** `specification-only`
-**Artifact under review:** `.considered/settings/DESIGN.md` (the whole file: §1 contract fields, §2 layout with §2.3 query filters, §3 state matrix, §4 copy, §5 accessibility, §6 architecture, §7 build placement, §8 supersession ledger, §9 outcomes, §10 limitations), SHA-256 `d8d55baaed864238a9949b1b6ae20d52ee8ccc98809922a5f153e5fd3f47a934` at freeze
+**Artifact under review:** `.considered/settings/DESIGN.md` (the whole file: §1 contract fields, §2 layout with §2.3 the builder, §2.4 lists, §2.5 paste, Edit in Jira and Advanced, §2.6 storage and the save check, §3 state matrices, §4 copy, §5 keyboard and VoiceOver, §6 architecture with the reader and the unit-test matrix, §7 build placement, §8 supersession ledger, §9 outcomes, §10 limitations, §11 open questions), SHA-256 `107539eb08a60b8e84d7720ad08057ff5fc598996b95d0e4e10bf90d4b4bfb9c` at freeze
 **Preview or screenshot evidence:** unavailable: specification only; no settings source has been built from this artifact
 **Contract placement:** sidecar (`.considered/settings/CONTRACT.md`); when built, the same block goes in a `/* */` comment at the top of the settings view file
 
 ## Frozen inputs
 
-### Product context (snapshot of `.considered/PRODUCT.md`, SHA-256 `2ffa7494ac881dbf4cb2a4b52572eec8b827e46ab810e63edcf3f603b12e65d1`)
+### Product context (snapshot of `.considered/PRODUCT.md`, SHA-256 `6a4f1c6527c8acd6ec085580b3fddd3a825048e21a373b1e1e7842fb63fa44b5`)
 
 ````text
 # Product context
@@ -32,7 +32,7 @@ Captured by `init`. Product-level context shared by all surfaces. Surface reason
 **Status:** current
 **Workspace root:** `.`
 **Updated:** 2026-12-22
-**Evidence checked:** `AGENTS.md`, `JiraBar/AppDelegate.swift`, `JiraBar/Jira/JiraClient.swift`, `JiraBar/Core/*.swift`, `JiraBar/Views/PreferencesView.swift`, `JiraBar/Views/AboutView.swift`, `JiraBar/Extensions/DefaultsExtensions.swift`, `JiraBar/JiraBar.entitlements`, git log of `feature/modernize`, owner handoff (owner decisions and owner quality brief, 2026-12-22), Atlassian's published REST OpenAPI specifications (Jira Cloud platform REST v2 and v3; Jira Software Data Center 12.0.0), read 2026-12-22 for P17 to P19; the Data Center REST v11002 reference, read 2026-12-22 for P20. No user research. People claims live only in `.considered/JOBS.md` (`record: hypothesis`).
+**Evidence checked:** `AGENTS.md`, `JiraBar/AppDelegate.swift`, `JiraBar/Jira/JiraClient.swift`, `JiraBar/Core/*.swift`, `JiraBar/Views/PreferencesView.swift`, `JiraBar/Views/AboutView.swift`, `JiraBar/Extensions/DefaultsExtensions.swift`, `JiraBar/JiraBar.entitlements`, git log of `feature/modernize`, owner handoff (owner decisions and owner quality brief, 2026-12-22), Atlassian's published REST OpenAPI specifications (Jira Cloud platform REST v2 and v3; Jira Software Data Center 12.0.0), read 2026-12-22 for P17 to P19; the Data Center REST v11002 reference, read 2026-12-22 for P20; the Jira Cloud platform REST v3 OpenAPI specification (`https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json`), the Jira Software Data Center 12.0.0 OpenAPI specification (`https://developer.atlassian.com/server/jira/platform/jira_software_dc_12000_swagger.v3.json`), and Atlassian's JQL references for Cloud (support.atlassian.com) and Data Center 12.0 (confluence.atlassian.com), read 2026-12-22 for P21 to P27. No user research. People claims live only in `.considered/JOBS.md` (`record: hypothesis`).
 
 ## Product and delivery
 
@@ -68,6 +68,13 @@ These are the behaviours copy may state today.
 | P18 | On Cloud, `GET /rest/api/3/myself` returns the signed-in user, including `accountId`; issue `assignee` objects carry `accountId`. JiraBar calls `/myself` only as the Cloud credential probe today and decodes no `accountId`. | Cloud v3 `User.accountId`, `UserDetails.accountId`; `validateCredentials` |
 | P19 | Data Center documents the `X-AUSERNAME` response header as the username of the authenticated user, or `anonymous`; user objects carry the username as `name`. JiraBar reads the header only in the Server credential check, which avoids `/myself` because it returns 401 on some Server instances with valid PATs (source comment). | Data Center 12.0.0 "Special request and response headers", `UserBean.name`; `validateCredentials` |
 | P20 | Data Center documents `GET /rest/api/2/myself` ("Get currently logged user"; "cannot be accessed anonymously"), returning a `UserBean` with the username as `name`. The Server credential check accepts a successful search that carries no `X-AUSERNAME` header (`completion(true)`), and the Server username is stored as `jiraServerUsername` (used for basic auth only). | Data Center REST v11002 `GET /api/2/myself` (`getUser`), read 2026-12-22; `validateCredentials`; `DefaultsExtensions.swift` |
+| P21 | Projects. Cloud `GET /rest/api/3/project/search` returns a paginated list of the projects visible to the user (`isLast`, `values`); `query` matches a literal string against the project `key` or `name`, case-insensitive; `maxResults` is at most 100 (default 50); `orderBy` defaults to `key` and accepts `name`; `keys` takes up to 50 keys; it answers 404 when no project matches the criteria. Data Center `GET /rest/api/2/project` returns every project visible to the logged-in user in one unpaged list (archived projects only with `includeArchived`); `GET /rest/api/2/projects/picker` matches a word prefix of the name or key, returns at most 100, and matches nothing for an empty query. JiraBar calls none of these today. | Cloud v3 OpenAPI `searchProjects` (reference: `https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-projects/`); Data Center 12.0.0 OpenAPI `getAllProjects`, `searchForProjects` (reference: `https://developer.atlassian.com/server/jira/platform/rest/v12000/api-group-project/`), read 2026-12-22 |
+| P22 | Issue types. Cloud `GET /rest/api/3/issuetype` returns, unpaged, the issue types of the projects the user can browse (all of them for a Jira administrator); each has `id`, `name`, `subtask`, `hierarchyLevel`, and `scope` when it belongs to one team-managed project. Data Center `GET /rest/api/2/issuetype` returns all issue types visible to the user; `GET /rest/api/2/issuetype/page` pages them with `query` and `projectIds`. | Cloud v3 OpenAPI `getIssueAllTypes` (reference: `https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-types/`); Data Center 12.0.0 OpenAPI `getIssueAllTypes` (reference: `https://developer.atlassian.com/server/jira/platform/rest/v12000/api-group-issuetype/`), read 2026-12-22 |
+| P23 | Priorities. Cloud `GET /rest/api/3/priority/search` returns a paginated list (`maxResults` default 50, `isLast`), optionally limited by `projectId` or `priorityName`; Cloud `GET /rest/api/3/priority` is deprecated. Data Center `GET /rest/api/2/priority` returns all priorities; `GET /rest/api/2/priority/page` pages them with `query`. Each priority has `id` and `name`. | Cloud v3 OpenAPI `searchPriorities` (reference: `https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-priorities/`); Data Center 12.0.0 OpenAPI `getPriorities` (reference: `https://developer.atlassian.com/server/jira/platform/rest/v12000/api-group-priority/`), read 2026-12-22 |
+| P24 | Status categories. Cloud `GET /rest/api/3/statuscategory` and Data Center `GET /rest/api/2/statuscategory` list the status categories, each with `id`, `key`, `name`, `colorName`. The Data Center JQL fields reference: every status belongs to one of three categories, To Do, In Progress and Done, which cannot be added or removed; example `statusCategory = "To Do"`. The Cloud JQL fields reference has no status-category entry of its own; it names `statusCategory = Done` (under Resolution) as the way to find resolved work in service team-managed spaces, where the resolution field does not exist. | Cloud v3 OpenAPI `getStatusCategories` (reference: `https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-workflow-status-categories/`); Data Center 12.0.0 OpenAPI `getStatusCategories` (reference: `https://developer.atlassian.com/server/jira/platform/rest/v12000/api-group-statuscategory/`); JQL fields references `https://support.atlassian.com/jira-software-cloud/docs/jql-fields/`, `https://confluence.atlassian.com/jirasoftwareserver/advanced-searching-fields-reference-939938743.html`, read 2026-12-22 |
+| P25 | Favourite filters. Cloud `GET /rest/api/3/filter/favourite` returns the user's visible favourite filters (owned by them or shared with them; a favourite that is later made private is not returned). Data Center `GET /rest/api/2/filter/favourite` returns the logged-in user's favourite filters. Each filter has `id`, `name`, `jql`, `viewUrl` (Cloud example `https://your-domain.atlassian.net/issues/?filter=10100`), `searchUrl` and `favourite`. `GET /filter/{id}`: Cloud answers 400 when the filter is not found or the user cannot view it; Data Center documents only 200 and 401. | Cloud v3 OpenAPI `getFavouriteFilters`, `getFilter`, schema `Filter` (reference: `https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-filters/`); Data Center 12.0.0 OpenAPI `getFavouriteFilters`, `getFilter`, schema `FilterBean` (reference: `https://developer.atlassian.com/server/jira/platform/rest/v12000/api-group-filter/`), read 2026-12-22 |
+| P26 | Cloud search rejects an unrestricted query: for `GET` and `POST /rest/api/3/search/jql` the `jql` "requires a bounded query. A bounded query is a query with a search restriction"; the unbounded example is `order by key desc`, the bounded one `assignee = currentUser() order by key`; `ORDER BY` takes at most 7 fields; 400 "if the search request is invalid". Data Center `GET /rest/api/2/search` answers 400 "if there is a problem with the JQL query" and documents no bounded-query rule. | Cloud v3 OpenAPI `searchAndReconsileIssuesUsingJql` (reference: `https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/`); Data Center 12.0.0 OpenAPI `search_1` (reference: `https://developer.atlassian.com/server/jira/platform/rest/v12000/api-group-search/`), read 2026-12-22 |
+| P27 | JQL clauses, as both references document them: `assignee is empty` matches unassigned issues; `watcher = currentUser()` finds issues you are watching; `reporter` accepts `currentUser()` with `=` (example `reporter = currentUser() and assignee != currentUser()`); `resolution = unresolved` finds issues with no resolution; `project = "ABC"` (by key, name or id) with `IN` supported, which the Cloud reference now documents under the name `space`; `type`, alias `issueType` (Data Center) or `workType` (Cloud), example `issueType in (Bug,Improvement)`; `priority = High`; `due`, alias `dueDate`, compares the date only; `updated` takes relative `w`, `d`, `h`, `m` values, "Be sure to use quote-marks" (example `updated < "-2w"`), and its results are "relative to your configured time zone (which is by default the Jira server's time zone)"; `startOfDay()` and `endOfDay("inc")`, where `inc` is `(+/-)nn(y|M|w|d|h|m)` and an omitted unit means days; `filter = 12000` searches a saved filter, and searching by id is "safer … than by filter name". `currentUser()` works only for a logged-in user. | `https://support.atlassian.com/jira-software-cloud/docs/jql-fields/`, `…/jql-functions/`, `…/jql-operators/`; `https://confluence.atlassian.com/jirasoftwareserver/advanced-searching-fields-reference-939938743.html`, `…/advanced-searching-functions-reference-939938746.html`, `…/advanced-searching-operators-reference-939938745.html`, read 2026-12-22 |
 
 ## Brief-requested behaviour (owner quality brief, to be built)
 
@@ -109,7 +116,7 @@ Source: the owner-ranked main job in the handoff (hypothesis, `JOBS.md` J1). The
 
 | Area | Known constraint | Evidence | Effect on design |
 | --- | --- | --- | --- |
-| Data | One JQL search per refresh; `maxResults` caps the set; no `updated`, `priority`, `duedate`, or `statusCategory` decoded today; JQL default is empty (unconfigured). | `JiraClient`, `JiraDtos`, `DefaultsExtensions` | Any ranking needs added fields in the same search; a capped set makes every count a lower bound. |
+| Data | One JQL search per refresh; `maxResults` caps the set; no `updated`, `priority`, `duedate`, or `statusCategory` decoded today; an empty stored query runs "My open issues" (`DefaultQuery.myOpenIssues`, owner decision OD-Q7 in `settings/FRAME.md`), so an empty query is not "not set up". | `JiraClient`, `JiraDtos`, `DefaultsExtensions`, `DefaultQuery` | Any ranking needs added fields in the same search; a capped set makes every count a lower bound. |
 | Data | Cloud uses REST v3 `search/jql`, Server REST v2 `search`; transitions always v2. | `JiraEndpoints` | Added fields must exist on both; date fields arrive as strings in both. |
 | Platform | macOS 26.0 minimum; accessory app; sandbox with `network.client` only. | `AGENTS.md`, entitlements | Settings, Help, Quit must be reachable from the compact surface; no server entitlement. |
 | Platform | `AppDelegate` is the coordinator for the status item, timer and refresh. | `AGENTS.md` | The redesign keeps a coordinator object; views stay passive. |
@@ -122,7 +129,7 @@ Source: the owner-ranked main job in the handoff (hypothesis, `JOBS.md` J1). The
 
 | ID | Assumption | Why it is safe to proceed | Impact if wrong | Validation path |
 | --- | --- | --- | --- | --- |
-| A1 | The JQL the performer configures returns issues assigned to them. | Every row still shows its assignee (or "Unassigned"), so a wrong assumption misranks a row but never hides whose issue it is. | A "Needs you" signal on someone else's issue would mislead. Since the owner decision of 2026-12-22, `menu-bar-popover` checks the assignee itself (P18, P19), so this assumption now affects only which issues are listed, not what "Needs you" counts. | Desk: read the stored `jql` on the owner's machine (`JOBS.md` RQ2). |
+| A1 | The query the performer chooses mostly returns issues assigned to them: the default ("My open issues") does, and the settings filters can also show unassigned issues or anyone's (`settings` OD-Q2). | Every row still shows its assignee (or "Unassigned"), so a wrong assumption misranks a row but never hides whose issue it is. | A "Needs you" signal on someone else's issue would mislead. Since the owner decision of 2026-12-22, `menu-bar-popover` checks the assignee itself (P18, P19), so this assumption now affects only which issues are listed, not what "Needs you" counts. | Desk: read the stored `jql` on the owner's machine (`JOBS.md` RQ2). |
 | A2 | `duedate`, `priority`, `updated` and `status.statusCategory` are present on both Cloud and Server search responses when requested in `fields`. | They are standard Jira system fields in v2 and v3. | Ranking signals would be missing on one instance type. | Desk: one fixture capture per instance type in the prototype phase. |
 
 ## Blocking facts
@@ -130,7 +137,7 @@ Source: the owner-ranked main job in the handoff (hypothesis, `JOBS.md` J1). The
 None.
 ````
 
-### Frame (snapshot of `.considered/settings/FRAME.md`, SHA-256 `9264ab53a179aef64cacf1c2d928f2f736237971353750e348d100c31bd7c510`)
+### Frame (snapshot of `.considered/settings/FRAME.md`, SHA-256 `f3def3f78d99370dd1474d8d67df1d5143ec341ef8776c54b4becb4312296334`)
 
 ````text
 # Frame
@@ -140,7 +147,7 @@ None.
 **Delivery:** specification
 **Target:** `JiraBar/Views/PreferencesView.swift`, `AppDelegate.openPreferencesWindow`; specification-only, no source change
 **Status:** ready
-**Revision:** 4, 2026-12-22: query filters and presets (OD-Q1 to OD-Q3), the empty query runs "My open issues" (OD-Q7), no new storage (OD-S1)
+**Revision:** 5, 2026-12-22: choosing issues is always visual (owner decisions OD-Q1 to OD-Q8 and OD-S1 below, which replace revision 4's rows of the same ids). The Filters | JQL switch, the fixed "Assigned to: You" row and the Sort by filter are gone; facets, presets, saved filters and paste fill a builder, and raw JQL lives only under a collapsed "Advanced" disclosure.
 
 ## Job trace
 
@@ -151,7 +158,7 @@ None.
 **jobs-score:** `6/12`
 **Inherited assumptions:** `A1`, `A2` (`PRODUCT.md`), `A3` (`JOBS.md`)
 **Anti-needs:** `X3` (credentials outside Keychain and the configured host), `X1` (noise)
-**Arrival state (hypothesis):** At first launch, or after the compact window says the token or query was rejected, the developer opens Settings with their Jira site address and a token from their Atlassian or Jira profile at hand.
+**Arrival state (hypothesis):** At first launch, after the compact window says the token or query was rejected, or when the list shows the wrong issues, the developer opens Settings with their Jira site address and a token from their Atlassian or Jira profile at hand, and sometimes a Jira search they already use.
 **Exit state:** so I can close Settings knowing JiraBar is syncing the right issues.
 **Mode from job record:** hire (setup) would suggest `persuade`; overridden to `operate` because the performer already chose the client (`E6`) and the finish is a completed configuration, not a commitment.
 **Break-stage P0 question:** the main job's break stage (Locate) is not on this surface. Its Confirm break (`E5`, trusting the data) is: Q1 asks whether JiraBar is syncing.
@@ -162,30 +169,31 @@ None.
 | --- | --- | --- | --- | --- | --- | --- |
 | PS1 | Human named | "users" | a role | a role with expertise level and context of use | 1 | J1 (hypothesis cap) |
 | PS2 | Decision named | none | implied | explicit decision with a time budget | 2 | decision below; minutes at setup |
-| PS3 | Consequence named | none | vague | specific cost of being wrong | 2 | empty or wrong list; X3 |
-| PS4 | Frequency named | none | approximate | specific cadence and trigger | 1 | first launch, token rejection (hypothesis cap) |
+| PS3 | Consequence named | none | vague | specific cost of being wrong | 2 | empty or wrong list; a query the person had to write; X3 |
+| PS4 | Frequency named | none | approximate | specific cadence and trigger | 1 | first launch, token rejection, wrong list (hypothesis cap) |
 | PS5 | Success measurable | none | subjective | observable behavior change or metric | 1 | O3 measure (hypothesis cap) |
-| PS6 | Scope bounded | open ended | loosely bounded | explicit in and out of scope | 2 | the P10 settings only; no new settings beyond what the popover needs |
-| PS7 | Constraints known | none | some | data, platform, performance, compliance, brand | 2 | Keychain only, Defaults keys fixed, HIG settings window rules |
-| PS8 | Current state known | none | anecdotal | existing behavior, workaround, or prior art documented | 2 | `PRODUCT.md` P10, P11, P13, P14 from source |
+| PS6 | Scope bounded | open ended | loosely bounded | explicit in and out of scope | 2 | the P10 settings; the owner's facet, preset, saved-filter and paste list (OD-Q2 to OD-Q5); a live match count declined |
+| PS7 | Constraints known | none | some | data, platform, performance, compliance, brand | 2 | Keychain only, Defaults keys fixed (OD-S1), Jira API facts P21 to P27, HIG settings window rules |
+| PS8 | Current state known | none | anecdotal | existing behavior, workaround, or prior art documented | 2 | `PRODUCT.md` P10, P11, P13, P14 from source; `DefaultQuery` |
 
 **Total:** 13 / 16
 **Gate:** proceed
 
 ## Decision
 
-> The developer decides whether JiraBar is connected to the right Jira site, with a credential Jira accepts and a query that returns their issues, within a few minutes at setup or when a sync problem sends them here; being wrong costs an empty or wrong list, or a token pasted where it should not go.
+> The developer decides whether JiraBar is connected to the right Jira site, with a credential Jira accepts, and shows the issues they mean, chosen by picking rather than writing a query, within a few minutes at setup or when a sync problem sends them here; being wrong costs an empty or wrong list, or a token pasted where it should not go.
 
 **Human goal:** complete
-**Observable finish:** the status block at the top reads connected, with an issue count and a recent update time, and the window closes.
-**Current workaround or alternative artifact considered:** the current Preferences window (P10): Cloud or Server picker, fields, a Test button whose result is an icon.
+**Observable finish:** the status block at the top reads connected, with an issue count and a recent update time; the Issues section names what it shows ("My open issues", a saved filter, or the picked filters) and Jira accepted it; the window closes.
+**Current workaround or alternative artifact considered:** the current Preferences window (P10): Cloud or Server picker, fields, a free-text "JQL Query:" field with the hint "Use advanced search in Jira to create a JQL query and then paste it here.", and a Test button whose result is an icon.
 
 ## Mode and surface choice
 
 **Mode:** operate
+**Mode evidence:** a settings task with a completed configuration as the finish (`forms.md`).
 **Surface route:** flow
-**Why this is one surface:** every field feeds one result, a working sync; the status block judges that result.
-**Mode collision rejected or split:** About stays a separate window (deferred, unchanged). No account switching.
+**Why this is one surface:** every field feeds one result, a working sync of the intended issues; the status block judges that result.
+**Mode collision rejected or split:** About stays a separate window (deferred, unchanged). No account switching. Jira's own search stays in Jira ("Edit in Jira"); JiraBar does not embed a query editor beyond the Advanced field.
 **Dashboard type:** not a dashboard
 
 ## Flow facts
@@ -194,10 +202,10 @@ None.
 | --- | --- |
 | Entry | First launch (the compact window's unconfigured state offers "Open Settings"); a sync problem line with an "Open Settings" button that opens Settings with the failing field focused; ⌘, or the gear in the compact window; the status item's secondary-click menu. Resumes with every saved value. |
 | Primary job | a connection Jira accepts, returning the intended issues |
-| Steps | one pane, four sections in dependency order: Jira site → Sign-in → Issues → Updates. Each section validates its own fields; the status block judges the whole. |
-| Exit | close the window (⌘W or the close button). Closing reschedules the refresh timer and refreshes (P2). Nothing is lost on close: values are saved as typed. |
-| Risk | privacy: the token. No destructive or irreversible action exists on this surface. |
-| Draft behavior | autosave as typed (debounced text fields, existing `DebounceTextField`); secrets written to the Keychain on change (existing `@FromKeychain`); a filter or preset change writes the query to the existing `jql` key at once (OD-S1). No Save button, matching macOS settings windows. |
+| Steps | one pane, five sections in dependency order: Jira site → Sign-in → Issues → Jira search → Updates. Each section validates its own fields; the status block judges the whole. |
+| Exit | close the window (⌘W or the close button). Closing reschedules the refresh timer and refreshes (P2). Nothing is lost on close: values are saved as they change. |
+| Risk | privacy: the token, and a pasted link to another site (nothing is sent to it, P14). Replacing a query the filters cannot show removes conditions; it applies with a named receipt and Undo. No other destructive action exists. |
+| Draft behavior | autosave as typed (debounced text fields, existing `DebounceTextField`); secrets written to the Keychain on change (existing `@FromKeychain`); every facet, preset, saved-filter or paste change writes the existing `jql` key at once, `""` for the default (OD-S1). No Save button, matching macOS settings windows. |
 
 ## Question inventory
 
@@ -206,11 +214,14 @@ None.
 | Q1 | P0 | Is JiraBar connected and syncing my issues? | close Settings, or fix something | every open | default | O3 |
 | Q2 | P1 | Which Jira site am I connecting to? | enter or correct the site | setup | default | not job-driven: required to connect |
 | Q3 | P1 | Does Jira accept my sign-in, and where is it kept? | paste a new token, or trust the stored one | setup, token expiry | default | constraint (security) |
-| Q4 | P1 | Which issues will it show? | pick filters or a preset, or write JQL | setup, occasional | default | O3 |
+| Q4 | P1 | Which issues will it show? | pick a starting point, then adjust the filters | setup, occasional | default | O3 |
 | Q5 | P2 | What do I fix when it isn't working? | go to the failing field | on failure | default when failing | O3 |
 | Q6 | P2 | How often does it check Jira? | change the interval | rare | default | O5 |
 | Q7 | P2 | How many issues does it show? | change the limit | rare | default | O3 |
 | Q8 | P3 | Where do I get a token? | open the token page | first setup | default footnote | not job-driven: setup help |
+| Q9 | P2 | Does Jira accept the issues I picked? | keep the choice, or change the condition Jira names | after each change | default, after a change | O3 |
+| Q10 | P3 | Can I use a search I already have in Jira? | pick a saved filter, or paste its link | setup, occasional | saved filters in the starting-point menu; paste in its own section | not job-driven: owner decision (OD-Q4, OD-Q5) |
+| Q11 | P3 | What exactly does JiraBar ask Jira for? | read or edit the query by hand | rare | disclosed (collapsed "Advanced") | not job-driven: owner decision (OD-Q6) |
 
 ## Object model
 
@@ -218,7 +229,9 @@ None.
 | --- | --- | --- | --- | --- | --- |
 | Connection | the site (`<org>.atlassian.net` or the Server URL) | instance type; credential state; last successful sync; issue count | not set up, checking, connected, sign-in rejected, site unreachable, site invalid, query rejected | uses one credential and one query | check connection |
 | Credential | the account (email or username) | auth type (Cloud token, Server PAT, Server password); stored in Keychain | empty, saved, rejected | belongs to a connection | replace (paste), get a token (Cloud) |
-| Query | the stored `jql` text; empty means "My open issues" (OD-Q7) | match count; returned count; limit | empty (runs "My open issues"), filters (one of the combinations the filters write), custom JQL, rejected by Jira (with Jira's message) | runs on the connection | choose filters, apply a preset, write JQL, preview in Jira |
+| Query | the stored `jql` text; empty means "My open issues" (OD-Q7) | how it reads as filters; the starting point it matches; whether Jira accepted it | default; a preset; a saved filter; filters; partly filters (conditions the filters cannot show are kept and listed); Advanced only (cannot be shown as filters); needs a filter (nothing restricts it); checking; accepted; rejected by Jira (with Jira's message) | runs on the connection; read and written by pure `Core/` logic (OD-S1) | start from a preset or saved filter, change a facet, paste a link or query, undo, edit in Jira, edit by hand under Advanced |
+| Facet catalogue | the site | projects, issue types, priorities, starred filters, each loaded from Jira | not available yet (no site or sign-in), loading, loaded, failed, offline, needs sign-in, empty, long (searchable) | belongs to the connection; lives for the window's lifetime only (P12) | search, retry |
+| Search link | the pasted text | host; `jql` or `filter` parameter; raw JQL | fills the filters, fills them partly, used as written, another site's link, not a Jira link or query | targets the query; never fetched | paste, use its query (another site's `jql` link only) |
 | Schedule | refresh interval | minutes | one of 1, 5, 10, 15, 30 | drives the timer | change |
 
 ## Where the evidence disagrees
@@ -233,10 +246,14 @@ None.
 | Site fields (Cloud/Server picker; org or URL) | Q2 | keep | existing fields and labels |
 | Sign-in fields and "Check connection" | Q3 | keep | existing fields; Test renamed to its outcome |
 | Keychain note | Q3 | keep | answers F4 with a source fact (P14) |
-| Query field with match result and "Preview in Jira" | Q4 | keep | turns the JQL hint into a checkable result; now the "JQL" side of the query choice |
-| Query filters (Status, Due, Updated in the last 7 days, Sort by) | Q4 | keep (new) | owner decisions OD-Q1 to OD-Q3: the common queries without writing JQL |
-| Presets menu | Q4 | keep (new), disclosed in a pull-down | OD-Q2 names the "Recently updated" preset; one choice sets every filter |
-| Query sent to Jira (the filters' JQL, read-only) | Q4 | keep (new), P3 | states exactly what runs, so Preview in Jira and Jira's error messages make sense |
+| "Start from" menu: the four presets and the starred saved filters | Q4, Q10 | keep (new) | OD-Q3, OD-Q4: one choice fills the builder |
+| Assigned to and Status | Q4 | keep (new) | OD-Q2; the two facets every preset sets |
+| Projects, Issue types, Priority (multi-select, loaded from Jira) | Q4 | keep (new) | OD-Q2; projects searchable for long lists |
+| Due, Watching, Reported by me, Updated in the last 7 days | Q4 | keep (new) | OD-Q2, OD-Q8 |
+| Query receipt: Jira's check, the saved-filter row, conditions the filters cannot show, the needs-a-filter notice | Q9, Q4 | keep (new) | OD-Q6 (never dropped silently); Jira's validation error on save (owner) |
+| Paste a Jira link or query | Q10 | keep (new) | OD-Q5 |
+| Edit in Jira | Q10 | keep (new, replaces "Preview in Jira") | OD-Q5 |
+| Advanced (editable JQL), collapsed | Q11 | disclose | OD-Q6: never a peer mode, never the default path |
 | Issue limit | Q7 | keep | existing `maxResults`, validated |
 | Refresh interval | Q6 | keep | existing values |
 | Token help link | Q8 | keep | existing footnote link (Cloud) |
@@ -244,36 +261,57 @@ None.
 | Icon-only Test result | Q3 | replace | text result with time |
 | Window title "Preferences" | chrome | replace | "JiraBar Settings" (macOS naming) |
 | "Query missing" as a setup problem | Q1, Q5 | delete | an empty query runs "My open issues" (OD-Q7) |
+| "Find issues with: Filters / JQL" switch | Q4 | delete | OD-Q6: raw JQL is never a peer mode |
+| Fixed "Assigned to: You" row | Q4 | delete | OD-Q2: Assigned to is a facet (Me, Unassigned, Anyone) |
+| Sort by filter | Q4 | delete | not among the owner's facets; the builder sorts newest updated first (A37) |
+| Live "N issues match" count, and the match count in the check result | Q4 | delete | owner declined a live count |
+| "Replace your JQL query?" alert | Q4 | delete | replacements apply with a receipt that names what was removed, and Undo |
 
 ## Owner decisions, 2026-12-22
 
-Source: owner decision interview, 2026-12-22, `elicited (owner)`, relayed by the coordinator. These are product decisions, recorded as constraints for this surface. OD-Q7 was decided earlier the same day and is already built (`DefaultQuery`, commits `48bdedf` and `4ffc5be`).
+Source: owner decision interview, 2026-12-22, `elicited (owner)`, relayed by the coordinator. These are product decisions, recorded as constraints for this surface. They replace the rows with the same ids in revision 4 (an earlier interview the same day): that revision's OD-Q1 ("Unresolved" default) now sits in OD-Q2, its OD-Q2 (the Updated switch and the "Recently updated" preset) in OD-Q2 and OD-Q3, and its OD-Q3 ("Next 7 days" includes overdue) in OD-Q8. OD-Q7 was decided earlier the same day and is already built (`DefaultQuery`, commits `48bdedf` and `4ffc5be`).
 
 | ID | Decision | Treatment in this surface |
 | --- | --- | --- |
-| OD-Q1 | The Status filter offers "Unresolved" (`resolution = Unresolved`) alongside "To do", "In progress" and "Done", and "Unresolved" is the default. | `DESIGN.md` §2.3 Status; A26 |
-| OD-Q2 | The filters add an "Updated in the last 7 days" switch. The "Recently updated" preset is: assigned to me, any status, updated in the last 7 days, newest first. | `DESIGN.md` §2.3 Updated switch, presets; "any status" requires an "Any status" choice in the Status filter |
-| OD-Q3 | The Due filter's "Next 7 days" includes overdue issues: anything due on or before today + 7 days. "Overdue" stays as its own choice. This is the owner's choice; it differs from the recommendation made before the interview. Declined: "Next 7 days" as today to today + 7 only. | `DESIGN.md` §2.3 Due, with the footnote "Includes overdue issues."; A25 |
-| OD-Q7 | An empty query runs "My open issues": `assignee = currentUser() AND resolution = Unresolved ORDER BY updated DESC`. An empty query is not a setup problem. | `DESIGN.md` §2.3, §3 (no "query empty" problem; "Not set up" names only the site and the sign-in). Supersedes, for this surface, the `PRODUCT.md` Data constraint "JQL default is empty (unconfigured)". |
-| OD-S1 | No new Defaults key and no encoding inside the query. The filters are derived from the existing `jql` key; empty means the OD-Q7 default. `AGENTS.md` storage rules stay as they are. | `DESIGN.md` §2.3 storage rules, §6; A27 |
+| OD-Q1 | Asking users to write a query string is a failure. Choosing which issues JiraBar shows must always be visual, and typing JQL is never required. | `DESIGN.md` §2.3 to §2.5: every query is reachable through presets, saved filters, facets or paste; Advanced is optional |
+| OD-Q2 | Visual builder facets: Assigned to (Me, Unassigned, Anyone); Status (Unresolved, the default, To do, In progress, Done: Jira status categories); Projects (multi-select, loaded from Jira, searchable for long lists); Issue types (multi-select, loaded); Priority (multi-select, loaded); Due (Overdue, Next 7 days, Any); Watching; Reported by me; Updated in the last 7 days (a switch). JiraBar generates the JQL behind the scenes. | `DESIGN.md` §2.3 facet table, §2.4 lists; "Any status" added because OD-Q3 needs it |
+| OD-Q3 | Presets are pre-filled builder states: My open issues (the default; generates exactly `DefaultQuery.myOpenIssues` = `assignee = currentUser() AND resolution = Unresolved ORDER BY updated DESC`), Reported by me, Watching, Recently updated (assigned to me, any status, updated in the last 7 days, newest first). Any status therefore needs representing. | `DESIGN.md` §2.3 presets; A32 for the two presets whose status and assignee the decision does not state |
+| OD-Q4 | A saved-filter picker lists the user's favourite Jira filters (`/filter/favourite`, P25) and uses `filter = <id>`. | `DESIGN.md` §2.3 "Start from", §2.4 saved-filter row |
+| OD-Q5 | Pasting a Jira search or filter URL, or raw JQL, fills the builder where it maps. "Edit in Jira" opens the current query in Jira's own search. | `DESIGN.md` §2.5; A33 |
+| OD-Q6 | Editable raw JQL exists only under a collapsed "Advanced" disclosure, never as a peer mode and never as the default path. A query that can't be shown as facets is stated plainly and opened in Advanced. Conditions are never dropped silently. | `DESIGN.md` §2.5 Advanced, §3 query readings, §6 round trip |
+| OD-Q7 | An empty stored query = My open issues, and is not "not set up". | `DESIGN.md` §2.3, §3 ("Not set up" names only the site and the sign-in). Supersedes the `PRODUCT.md` Data constraint "JQL default is empty (unconfigured)", now corrected there. |
+| OD-Q8 | "Next 7 days" includes overdue (`duedate <= endOfDay("+7d")`). Overdue is also its own choice. | `DESIGN.md` §2.3 Due, with the footnote "Includes overdue issues."; A25, A29 |
+| OD-S1 | No new Defaults key and nothing encoded in `jql`. The builder state is derived from the stored `jql` by pure `Core/` parse and generate logic. The default builder state writes `""`. | `DESIGN.md` §2.6 storage rules, §6; `AGENTS.md` storage rules unchanged |
+| (owner) | A live "N issues match" count is declined. Jira's validation error is still shown when saving. | `DESIGN.md` §2.6 save check, §3; A13 (revised), A36 |
 
 ## Assumptions
 
 | ID | Assumption | Impact | Validation path |
 | --- | --- | --- | --- |
 | A1 | Inherited from `PRODUCT.md`. | — | RQ2 |
-| A13 | "Check connection" runs the existing credential probe (P11) and then one search with the current query and `maxResults=1` to read the match count (Server `total`; Cloud has no total, so the result reads "Your query returns issues" or "returns no issues" instead of a number). | Cloud cannot show a match count without an extra count call; copy never invents one. | Fixture capture, phase 1 |
+| A13 | (revised, revision 5) "Check connection" runs the existing credential probe (P11) and then one search with the current query and `maxResults=1`. It reports whether the site, the sign-in and the query work, never how many issues match (owner declined a count). The issue count in the status block is the last sync's (P3). | — | Fixture capture, phase 1 |
 | A14 | The issue limit accepts whole numbers of 1 or more; no upper bound is enforced or stated. | Jira caps results server-side; the capped notice covers it. | Desk: Jira docs per instance type |
-| A15 | Opening Settings from a sync problem focuses the failing field (token, site, or query). | — | Slice check |
+| A15 | Opening Settings from a sync problem focuses the failing field (token, site, or the Issues section). | — | Slice check |
 | A16 | The window stays AppKit-hosted (`NSWindow` + `NSHostingController`) instead of a SwiftUI `Settings` scene, so the existing reuse logic and the AppKit secondary-click menu keep working without moving to a SwiftUI `App` lifecycle. | A later lifecycle move can swap in `Settings`/`SettingsLink` without changing the view. | Decision record in `DESIGN.md` |
-| A24 | The filters always mean issues assigned to you (`assignee = currentUser()`), shown as a fixed "Assigned to: You" row, not a control. Every owner-defined query (OD-Q2, OD-Q7) is assigned to me, and "Needs you" counts only your issues (`menu-bar-popover` OD2). Team or project queries use JQL. | A person who wants a team list must write JQL. | Owner check in the slice |
-| A25 | Jira evaluates `startOfDay()`, `endOfDay("+7d")` and `-7d` on its side. Atlassian's functions reference defines them relative to "the current day" and names no time zone; JiraBar does not control which one Jira uses (the Jira user's profile or the server's). The issue window labels due dates by the Mac's local day. When the two differ, near midnight, "Overdue" and "Next 7 days" can include or miss an issue by one day compared with the issue window's labels. | Copy never promises a local-day boundary for the filters. | Fixture capture with the Mac and the Jira profile in different time zones |
-| A26 | "Unresolved" (`resolution = Unresolved`) relies on the workflow setting a resolution when work is done. An issue moved to a done status without a resolution still matches "Unresolved", appears in the list, and is not counted by "Needs you" (which uses the status category). | Such issues stay listed until the workflow sets a resolution. | Desk: run both queries on the owner's site and compare counts |
-| A27 | Whether the Issues section opens on "Filters" or "JQL" is not stored: it is derived from the stored query each time Settings opens (OD-S1). A hand-written query that matches one of the filter combinations character for character (after trimming and collapsing spaces) opens as filters. | A person who types such a query sees filters next time; the query and its results are unchanged. | Unit test of the parser; slice check |
+| A24 | Retired in revision 5: the fixed "Assigned to: You" row is replaced by the Assigned to facet (OD-Q2). | — | — |
+| A25 | Jira evaluates `startOfDay()`, `endOfDay("+7d")` and relative dates on its side, in the time zone of the Jira profile or server (P27 names "your configured time zone (which is by default the Jira server's time zone)" for `updated`). The issue window labels due dates by the Mac's local day. Near midnight, "Overdue" and "Next 7 days" can include or miss an issue by one day compared with the issue window's labels. | Copy never promises a local-day boundary for the filters. | Fixture capture with the Mac and the Jira profile in different time zones |
+| A26 | "Unresolved" (`resolution = Unresolved`) relies on the workflow setting a resolution when work is done. An issue moved to a done status without a resolution still matches "Unresolved"; in a service team-managed space, which has no resolution field (P24), "Unresolved" cannot work and Jira's check names the problem. | Such issues stay listed until the workflow sets a resolution. | Desk: run both queries on the owner's site and compare counts |
+| A27 | Retired in revision 5: there is no Filters or JQL side to derive (OD-Q6). | — | — |
+| A28 | The builder never writes a query with no restriction, on Cloud or Server. Cloud rejects one (P26); on Server it would list the first issues of every project the account can see, which serves no job. | A Server user who truly wants every issue must add any one facet, or type the query under Advanced. | Owner check in the slice |
+| A29 | JQL field names, keywords and function names are case-insensitive, so `duedate` (as OD-Q8 writes it) is accepted although the references name the field `due` with the alias `dueDate` (P27). The reader compares them case-insensitively. | If wrong, Jira's check rejects the Due facet's clause at once and names it. | The save check on a Cloud and a Server fixture, phase 1 |
+| A30 | Cloud still accepts `project` in JQL, though its reference now documents the field as `space` (P27). The builder writes `project`; the reader accepts both. Copy says "Projects", the owner's word (OD-Q2). | If wrong, Jira's check rejects the Projects clause on Cloud and names it. | Save check on a Cloud fixture, phase 1 |
+| A31 | Inside a double-quoted JQL value, a backslash escapes `"` and `\`. The builder quotes every list value. | A project, type or priority name with a quote mark could be rejected; Jira's check names it. | Unit test plus a fixture with a quoted name |
+| A32 | The "Reported by me" and "Watching" presets set Assigned to: Anyone, keep Status at its default (Unresolved), and turn on their own switch. OD-Q3 names them but not their status or assignee; "Recently updated" is the only preset that states "any status". | A person who expects done issues in those lists switches Status to "Any status". | Owner question (report back) |
+| A33 | Jira search links carry their query in a `jql` parameter (or `jqlQuery` on older Server navigator links) and a saved filter in a `filter` parameter with a positive whole-number id. `/issues/?filter=<id>` is documented (P25 `viewUrl`) and `/issues?jql=` is the route JiraBar already opens (P8); board, browse and older navigator paths are assumed to use the same parameters. JiraBar reads a pasted link locally and never fetches it. | A link form with neither parameter reads as "not a Jira link or query", and nothing changes. | Fixture links from the owner's site, phase 1 |
+| A34 | Issue types and priorities are listed once per name (Cloud lists a team-managed project's own types separately, P22) and written to JQL by name, so one name matches that type in every project. | Two different types sharing a name cannot be told apart; both match. | Fixture capture on a Cloud site with team-managed projects |
+| A35 | Cloud project lists load the first 100 projects by name (`orderBy=name`) and search the rest with `query` as the person types (P21); Server loads the whole list from `/rest/api/2/project` once and filters it locally. | A Server with thousands of projects returns one large response; the list still filters locally. | Fixture capture on a large site |
+| A36 | The save check is one search with the saved query and `maxResults=1`, one second after the last change. It reports only that Jira accepted the query, or Jira's own messages; it never shows a count. | One extra request per settled change while Settings is open. | Fixture capture, phase 1 |
+| A37 | The builder always sorts newest updated first (`ORDER BY updated DESC`). A stored or pasted query with another sort keeps that sort as written and lists it with the conditions the filters cannot show; a query with no `ORDER BY` reads as the builder's sort and gains `ORDER BY updated DESC` at its next change. | A person who wants a due-date sort types it under Advanced; it is then kept. | Owner question (report back) |
+| A38 | Jira's validation messages are shown as Jira words them (first message, then "and {n} more"). They may use Jira's vocabulary ("work item", "space") instead of JiraBar's. | Two vocabularies in one window. | Fixture capture of a rejected query on Cloud and Server |
 
 ## Blocking facts
 
-None. The owner decided the query filters, the "Recently updated" preset, the "Next 7 days" window and storage (OD-Q1 to OD-Q3, OD-S1) on 2026-12-22.
+None. The owner decided the facets, presets, saved filters, paste, Advanced, the default and storage (OD-Q1 to OD-Q8, OD-S1) on 2026-12-22. The nonblocking gaps A28, A32 and A37 are carried as assumptions and reported as owner questions.
 
 ## Frame exit
 
@@ -299,13 +337,14 @@ None. The owner decided the query filters, the "Recently updated" preset, the "N
 **jobs-score:** `6/12`
 **Inherited assumptions:** `A1`, `A2` (`PRODUCT.md`), `A3` (`JOBS.md`)
 **Anti-needs:** `X3` (credentials outside Keychain and the configured host), `X1` (noise)
-**Arrival state (hypothesis):** At first launch, or after the compact window says the token or query was rejected, the developer opens Settings with their Jira site address and a token from their Atlassian or Jira profile at hand.
+**Arrival state (hypothesis):** At first launch, after the compact window says the token or query was rejected, or when the list shows the wrong issues, the developer opens Settings with their Jira site address and a token from their Atlassian or Jira profile at hand, and sometimes a Jira search they already use.
 **Exit state:** so I can close Settings knowing JiraBar is syncing the right issues.
 **Mode from job record:** hire (setup) would suggest `persuade`; overridden to `operate` because the performer already chose the client (`E6`) and the finish is a completed configuration, not a commitment.
 **Break-stage P0 question:** the main job's break stage (Locate) is not on this surface. Its Confirm break (`E5`, trusting the data) is: Q1 asks whether JiraBar is syncing.
+
 ````
 
-### Structure (snapshot of `.considered/settings/STRUCTURE.md`, SHA-256 `04bbd4eb45b89bf86d6ab8e3774c163f152df6d967c3dd34d2fff39692b232bf`)
+### Structure (snapshot of `.considered/settings/STRUCTURE.md`, SHA-256 `010e4f29b8d838a05abd3f18f6ea30163dd289ab8f663e38d977760c41fa7597`)
 
 ````text
 # Structure
@@ -315,19 +354,19 @@ None. The owner decided the query filters, the "Recently updated" preset, the "N
 **Frame:** `.considered/settings/FRAME.md`
 **Target:** specification-only (`.considered/settings/DESIGN.md`)
 **Status:** ready
-**Revision:** 4, 2026-12-22: query filters and presets inside E7, the read-only query line E10, actions A4 and A5 (owner decisions OD-Q1 to OD-Q3, OD-Q7, OD-S1 in `FRAME.md`)
+**Revision:** 5, 2026-12-22: E7 becomes the visual issue builder ("Start from", facets, the query receipt); E10 becomes "your searches in Jira" (paste, Edit in Jira, the collapsed Advanced field); actions re-scoped (owner decisions OD-Q1 to OD-Q8, OD-S1 in `FRAME.md`)
 **Contract placement:** sidecar (`CONTRACT.md`); a `/* */` wrapper goes at the top of the settings view file when built.
 
 ## Assigned hand
 
-Second of two hands drawn in one `roll --mode operate` command, assignment fixed before drawing (first to `menu-bar-popover`, second to `settings`).
+Second of two hands drawn in one `roll --mode operate` command, assignment fixed before drawing (first to `menu-bar-popover`, second to `settings`). Kept unchanged in revision 5.
 
 | Layer | Assigned id | Name | Law carried into the surface |
 | --- | --- | --- | --- |
-| Organizing axis | `exception-feed` | Exception Feed | Organized around deviations from a working connection: the status block lists what is wrong, ordered by what blocks sync first (site, then sign-in, then query). Section order stays stable (Apple: people rely on a stable settings interface); the exceptions point into it. |
-| Depth strategy | `overview-and-drill` | Overview And Drill | The status block answers Q1 completely; each exception has one direct path into the field that fixes it ("Update token" focuses the token field). Query results drill out to Jira through "Preview in Jira". |
-| Framing | `status-first` | Status First | The window opens on a direct judgment against the target (connected and syncing). No measurable state means unknown, never healthy: before the first check it says "Not checked yet", not "Connected". |
-| Direction | `bbc-ceefax-level-one` | BBC Ceefax Level One | Skeleton only: a fixed status header that stays at the top, category straps (the four section headers), explicit receipt state ("Checking acme.atlassian.net…" then "Connected · 12:04"), and labels on every link. The clothes (black field, teletext palette, block type) are not carried: native settings conventions own ground, controls and colour (`MODE-09`). |
+| Organizing axis | `exception-feed` | Exception Feed | Organized around deviations from a working connection: the status block lists what is wrong, ordered by what blocks sync first (site, then sign-in, then the query). Section order stays stable (Apple: people rely on a stable settings interface); the exceptions point into it. Inside the Issues section the same law holds: the builder shows only what deviates from a plain set of filters (a condition it cannot show, a missing restriction, Jira's rejection), each as one row with one way to fix it. |
+| Depth strategy | `overview-and-drill` | Overview And Drill | The status block answers Q1 completely; each exception has one direct path into the field that fixes it. The facet rows are the overview of the query; the multi-select lists, the Advanced field and "Edit in Jira" are the drills, each one level deep. |
+| Framing | `status-first` | Status First | The window opens on a direct judgment against the target (connected and syncing). No measurable state means unknown, never healthy: before the first check it says "Not checked yet", not "Connected"; a query Jira has not checked is "Saved", never "Accepted". |
+| Direction | `bbc-ceefax-level-one` | BBC Ceefax Level One | Skeleton only: a fixed status header that stays at the top, category straps (the section headers), explicit receipt state ("Checking acme.atlassian.net…" then "Connected · 12:04"; "Checking with Jira…" then "Jira accepts this query."), and labels on every link. The clothes (black field, teletext palette, block type) are not carried: native settings conventions own ground, controls and colour (`MODE-09`). |
 
 **Reproduction key and generation:** `cns-ghj4ft77/0`
 **Roll method:** script
@@ -339,9 +378,9 @@ Second of two hands drawn in one `roll --mode operate` command, assignment fixed
 | --- | --- | --- | --- | --- | --- |
 | S | Is JiraBar syncing? | Q1, Q5 | E1, E2, E3 | Connection | Status first: the judgment, then its time, then the fixes |
 | C | Your Jira site and sign-in | Q2, Q3, Q8 | E4, E5, E6 | Connection, Credential | Site before sign-in: the credential is checked against the site |
-| Q | Which issues, and how often | Q4, Q6, Q7 | E7, E8, E9, E10 | Query, Schedule | Needs a working sign-in to check; the query choice leads, its exact text follows |
+| Q | Which issues, and how often | Q4, Q6, Q7, Q9, Q10, Q11 | E7, E8, E9, E10 | Query, Facet catalogue, Search link, Schedule | Needs a working sign-in to load its lists; picking leads, the ways in from Jira follow, the hand-written query is last and closed |
 
-Zone headings are structure labels; rendered section headers are "Jira site", "Sign-in", "Issues", "Updates" (`HON-06`).
+Zone headings are structure labels; rendered section headers are "Jira site", "Sign-in", "Issues", "Jira search", "Updates" (`HON-06`). Zone Q renders as the last three sections.
 
 ## Hierarchy table
 
@@ -353,29 +392,33 @@ Zone headings are structure labels; rendered section headers are "Jira site", "S
 | E4 | Jira site: Cloud or Server picker; org name or Server URL | Q2 | P1 | enclosure 1 + weight 1 | section "Jira site" | Existing labels kept |
 | E5 | Sign-in: email or username, token or password, auth type (Server), "Check connection", Keychain note | Q3 | P1 | enclosure 1 + weight 1 | section "Sign-in" | Check result in text, with time |
 | E6 | Token help link | Q8 | P3 | 0 | footnote under the token field (Cloud) or the auth type (Server) | Existing copy |
-| E7 | Which issues: "Find issues with" (Filters, JQL). Filters: "Assigned to: You", Status, Due, "Updated in the last 7 days", "Sort by", and a "Presets" pull-down. JQL: the query field (monospaced, 3 to 5 lines). Match result and "Preview in Jira" on both sides | Q4 | P1 | enclosure 1 + weight 1 | section "Issues"; opens on the side the stored query fits (A27) | Jira's own error message when rejected; defaults are "My open issues" (OD-Q1, OD-Q7) |
-| E10 | The query the filters send, read-only ("Query sent to Jira") | Q4 | P3 | 0 (footnote, monospaced, secondary) | Filters side only, under the filters | Exact text that "Preview in Jira" opens |
-| E8 | Issue limit ("Show up to 10 issues") | Q7 | P2 | enclosure 1 | section "Issues" | Whole number of 1 or more |
+| E7 | Which issues: the builder. Its parts, in order: E7.1 "Start from" pop-up (the four presets, then the starred saved filters); E7.2 Assigned to (segmented) and Status (pop-up); E7.3 Projects, Issue types, Priority (multi-select, loaded from Jira); E7.4 Due (pop-up) and the switches Watching, Reported by me, Updated in the last 7 days; E7.5 exception rows, shown only when they apply: the saved filter in use, conditions the filters cannot show, "can't be shown as filters", "needs a filter"; E7.6 the query receipt (Jira's check after a change) | Q4, Q9, Q10 | P1 | enclosure 1 + weight 1 (the section); E7.5 and E7.6 are footnote weight inside it | section "Issues", first rows | Every value is a native control; nothing in it requires typing JQL (OD-Q1). E7.5 and E7.6 carry the Exception Feed law inside the section |
+| E8 | Issue limit ("Show up to 10 issues") | Q7 | P2 | enclosure 1 | section "Issues", last row | Whole number of 1 or more |
 | E9 | Refresh interval ("Check every 5 minutes") | Q6 | P2 | enclosure 1 | section "Updates" | Existing values |
+| E10 | Your searches in Jira: E10.1 "From a Jira link or query" with the system Paste button and its receipt; E10.2 "Edit in Jira"; E10.3 "Advanced" disclosure (collapsed) holding the editable JQL field | Q10, Q11 | P3 | 0 (rows at footnote weight; the disclosure closed) | section "Jira search", between "Issues" and "Updates" | Advanced opens by itself only when the query cannot be shown as filters (OD-Q6) |
 
 ## Action table
 
 | ID | Action | Scope | Tier | Treatment | Risk | Label | Disabled rule | Loading | Placement |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | A1 | Check the site, credential and query | S1 | primary | prominent system button, Return when a sign-in field is focused | safe | Check connection | enabled whenever fields are non-empty; with an empty required field it stays enabled and the result names the empty field (`ACT-17`) | label becomes "Checking…" at the same width; E1 reads "Checking acme.atlassian.net…"; second press ignored | trailing, last row of "Sign-in" |
-| A2 | Open the Atlassian API token page | S2 | tertiary | link | safe | Get API token | Cloud only; hidden for Server | none | footnote under the token field |
-| A3 | Open the current query in Jira's issue search | S2 | tertiary | link | safe | Preview in Jira | enabled when the site is valid; otherwise the result line says the site is not set | none | trailing in the query result line |
-| A4 | Set every filter from a preset | S2 | tertiary | borderless pull-down menu; a checkmark on the preset the filters match | safe (reversible: pick other filters) | Presets | Filters side only; always enabled there | none (writes at once) | trailing on the "Find issues with" row |
-| A5 | Replace a custom JQL query with the default filters | S2 | overflow (reachable only through the "Filters" segment while the stored query is custom) | destructive-role button in an alert; "Cancel" is the default button | destructive: the custom query is overwritten and cannot be restored | Replace Query | shown only in the alert | none | alert sheet on the settings window, after choosing "Filters" |
+| A2 | Fill the builder from a preset or a starred saved filter | S2 | secondary | system pop-up button; shows the preset or filter the builder matches, or "Custom" | reversible: Undo in the receipt, which also names any conditions the filters cannot show that it removed | Start from | always enabled; the saved filters part of its menu carries its own loading, failed and empty items | the saved filters part shows "Loading saved filters…" as a disabled item | first row of "Issues" |
+| A3 | Fill the builder from a pasted Jira link or JQL | S2 | secondary | the system `PasteButton` (reads the clipboard only when clicked) | reversible: Undo in the receipt | Paste | enabled; with no text on the clipboard the system button is dimmed by the system, and the row's footnote says what to copy | none (reads locally, never fetches the link) | trailing on the "From a Jira link or query" row |
+| A4 | Open the Atlassian API token page | S3 | tertiary | link | safe | Get API token | Cloud only; hidden for Server | none | footnote under the token field |
+| A5 | Open the current query in Jira's issue search | S3 | tertiary | link with the system "opens in browser" arrow | safe | Edit in Jira | enabled; with no valid site, pressing it says "Add your Jira site first." under the row | none | "Edit in Jira" row of "Jira search" |
+| A6 | Stop using the saved filter | S3 | tertiary | borderless button on the saved-filter row | reversible: pick the filter again from "Start from" | Remove saved filter | shown only while a saved filter is in use | none (writes at once) | trailing on the saved-filter row |
+| A7 | Put back the query as it was before the last replacement | S4 | overflow (exists only inside a receipt) | borderless button | safe | Undo | shown only in a receipt for a preset, saved filter, paste or "Start over" that replaced the query; gone after the next change or when the window closes | none | trailing in the receipt |
+| A8 | Reload a facet list that failed | S4 | overflow (exists only in a failed list) | bordered small button inside the list | safe | Try again | shown only in the failed state | the list returns to "Loading…" | inside the multi-select list or the saved filters menu item |
+| A9 | Replace a query the filters cannot show with "My open issues" | S4 | overflow (exists only in that state) | borderless button on the "can't be shown as filters" row | reversible: Undo in the receipt | Start over | shown only when the query cannot be shown as filters | none (writes at once) | trailing on that row |
 
 ## Layout and state plan
 
-**Target viewport or medium:** one `NSWindow` titled "JiraBar Settings", titled and closable only (minimize and zoom dimmed, per Apple's settings guidance), not resizable, width 500 pt, height to content. Grouped `Form`.
-**Reading order and P0 placement:** status block (E1 to E3) → Jira site → Sign-in → Issues → Updates. Tab order follows it.
-**Default disclosure:** all sections open; Server-only and basic-auth fields appear only for their mode (existing behaviour). The Issues section shows one side at a time: Filters when the stored query is empty or one of the filter combinations, JQL otherwise (A27).
-**Responsive priority behavior:** fixed-width window; at the largest text size the form grows taller, and the status block keeps its top position.
-**Data regions and freshness budgets:** the status block reads the same snapshot state as the compact window; "Check connection" refreshes it.
-**Required states:** full table in `DESIGN.md` §3.
+**Target viewport or medium:** one `NSWindow` titled "JiraBar Settings", titled and closable only (minimize and zoom dimmed, per Apple's settings guidance), not resizable, width 500 pt, height to content up to the screen's visible height, then the form scrolls under the fixed status block. Grouped `Form`.
+**Reading order and P0 placement:** status block (E1 to E3) → Jira site → Sign-in → Issues → Jira search → Updates. Tab order follows it.
+**Default disclosure:** all sections open; Server-only and basic-auth fields appear only for their mode (existing behaviour). "Advanced" is collapsed every time Settings opens, except when the stored query cannot be shown as filters, when it opens expanded. Multi-select lists open in a popover on request. Exception rows (E7.5) and receipts (E7.6, E10.1) appear only when they apply.
+**Responsive priority behavior:** fixed-width window; at the largest text size the form grows taller and scrolls, and the status block keeps its top position. Long selection summaries truncate in the middle of the row value with the full list as the accessibility value and tooltip.
+**Data regions and freshness budgets:** the status block reads the same snapshot state as the compact window; "Check connection" refreshes it. The facet lists load when Settings opens with a site and a credential present, and again when either changes; they live only while the window is open (P12).
+**Required empty, loading, partial, stale, error, no-permission, and overflow behavior:** full table in `DESIGN.md` §3.
 
 ## Deleted or deferred
 
@@ -384,11 +427,17 @@ Zone headings are structure labels; rendered section headers are "Jira site", "S
 | Centered form with spacers | deleted | grouped form is the system settings layout |
 | Icon-only Test result | deleted | replaced by a text judgment with time; the symbol stays as a companion |
 | Window title "Preferences" | replaced | "JiraBar Settings" |
-| Toolbar panes | not used | one pane of four sections; Apple: no multiple panes means the title "App Name Settings" |
+| Toolbar panes | not used | one pane of five sections; Apple: no multiple panes means the title "App Name Settings" |
 | Remove credentials control | deferred | not in the current product; no evidence |
 | Launch at login | deferred | not in the current product; no evidence |
 | An empty query as a setup problem | deleted | an empty query runs "My open issues" (OD-Q7) |
-| Assignee, project or priority filters | not used | the filters always mean your issues (A24); other queries use JQL |
+| "Find issues with: Filters / JQL" switch | deleted | raw JQL is never a peer mode (OD-Q6) |
+| Fixed "Assigned to: You" row | deleted | Assigned to is a facet (OD-Q2) |
+| Sort by filter | deleted | not among the owner's facets; the builder sorts newest updated first and keeps any other sort it reads (A37) |
+| "Preview in Jira" | replaced | "Edit in Jira" (OD-Q5) |
+| Match count in the query result and the check result | deleted | the owner declined a live count |
+| "Replace your JQL query?" alert | deleted | a replacement applies at once with a receipt that names what it removed, and Undo (`ACT-18`) |
+| Status categories loaded from Jira | not used | the Status choices are fixed by OD-Q2; `/statuscategory` (P24) is not needed |
 
 ## Canonical contract
 
@@ -396,8 +445,8 @@ Identical to `.considered/settings/CONTRACT.md`.
 
 ```text
 CONSIDERED-CONTRACT v1
-THESIS:     Settings opens with a plain judgment of whether JiraBar is syncing and what to fix, then the fields in dependency order; it refuses a bare form whose only feedback is an unlabeled icon.
-DECISION:   The developer decides whether JiraBar is connected to the right site with an accepted credential and the right query, within a few minutes at setup or after a sync problem; being wrong costs an empty or wrong list or a token pasted where it should not go.
+THESIS:     Settings opens with a plain judgment of whether JiraBar is syncing and what to fix, then lets the developer choose their issues by picking presets, saved filters and facets, never by writing a query; it refuses a bare form whose only feedback is an unlabeled icon and whose way in is a JQL box.
+DECISION:   The developer decides whether JiraBar is connected to the right site with an accepted credential and shows the issues they mean, chosen by picking, within a few minutes at setup or after a sync problem; being wrong costs an empty or wrong list or a token pasted where it should not go.
 MODE:       operate
 QUESTIONS:
   Q1 [P0] Is JiraBar connected and syncing my issues? -> S
@@ -408,10 +457,13 @@ QUESTIONS:
   Q6 [P2] How often does it check Jira? -> Q
   Q7 [P2] How many issues does it show? -> Q
   Q8 [P3] Where do I get a token? -> C
+  Q9 [P2] Does Jira accept the issues I picked? -> Q
+  Q10 [P3] Can I use a search I already have in Jira? -> Q
+  Q11 [P3] What exactly does JiraBar ask Jira for? -> Q
 ZONES:
   S "Is JiraBar syncing?" :: Q1,Q5 :: E1,E2,E3
   C "Your Jira site and sign-in" :: Q2,Q3,Q8 :: E4,E5,E6
-  Q "Which issues, and how often" :: Q4,Q6,Q7 :: E7,E8,E9,E10
+  Q "Which issues, and how often" :: Q4,Q6,Q7,Q9,Q10,Q11 :: E7,E8,E9,E10
 HIERARCHY:
   P0 E1 - the connection judgment is the only thing that tells the developer they can close the window, and every field exists to change it
   P1 E4, E5, E7
@@ -420,26 +472,45 @@ HIERARCHY:
   P4 chrome: window title, close button, section headers, field footnotes
 ACTIONS:
   S1 primary "Check connection" safe
-  S2 tertiary "Get API token" safe
-  S2 tertiary "Preview in Jira" safe
-  S2 tertiary "Presets" safe
-  S2 overflow "Replace Query" destructive
-DELETED:    centered form with spacers - the grouped form is the system settings layout; icon-only Test result - replaced by a text judgment with a time; Preferences window title - macOS names this window App Name Settings; an empty query as a setup problem - an empty query runs My open issues (OD-Q7)
+  S2 secondary "Start from" reversible
+  S2 secondary "Paste" reversible
+  S3 tertiary "Get API token" safe
+  S3 tertiary "Edit in Jira" safe
+  S3 tertiary "Remove saved filter" reversible
+  S4 overflow "Undo" safe
+  S4 overflow "Try again" safe
+  S4 overflow "Start over" reversible
+DELETED:    centered form with spacers - the grouped form is the system settings layout; icon-only Test result - replaced by a text judgment with a time; Preferences window title - macOS names this window App Name Settings; an empty query as a setup problem - an empty query runs My open issues (OD-Q7); Filters or JQL switch - raw JQL lives only under a collapsed Advanced disclosure (OD-Q6); fixed Assigned to You row - Assigned to is a facet (OD-Q2); Sort by filter - not an owner facet, the builder sorts newest updated first; Preview in Jira - replaced by Edit in Jira (OD-Q5); live match count - declined by the owner; Replace Query alert - a replacement applies with a receipt that names what it removed, and Undo
 ROLL:       exception-feed, overview-and-drill, status-first, bbc-ceefax-level-one, cns-ghj4ft77/0
 ```
 
 ## Principles Applied
 
-- FORM-02 (no step is a dead end): closing the window is always available and loses nothing, because values save as typed; the status block says what still blocks sync.
-- FORM-03 (inputs look like inputs): native bordered text and secure fields in a grouped form.
-- ACT-17 (never disable silently): "Check connection" stays enabled; an empty field is named in the result instead of a dimmed button.
-- ACT-20 (toggles are state, flows get setup affordances): the instance type is a picker that swaps the field set, not a toggle; connection is a check with a result.
-- CONT-06 (controls carry their consequences): the interval reads "Check every 5 minutes"; the limit reads "Show up to 10 issues" with "“Needs you” checks only the issues shown." beneath it; "Next 7 days" carries "Includes overdue issues." (OD-Q3); the filters show the exact query they send (E10).
-- ACT-08 and ACT-19 (destructive actions and confirmation content): replacing a custom query names the query and the effect ("replaces it with “My open issues”, and JiraBar can't bring it back"); "Cancel" is the default button.
-- STATE-03 (errors are actionable): rejected token, unreachable site, invalid site and rejected query each name the cause and the field.
-- COMP-19 (native controls wear the theme): system controls only; no custom field chrome.
-- MODE-09 and MODE-10: native settings conventions own the window; the dealt direction lands as the fixed status header with explicit receipt state.
-- HON-01: the Keychain note states only P14 facts.
+### Choosing issues
+
+- COMP-15 (presets before pickers): "Start from" is the first row of the Issues section; one choice sets every facet, so most people never touch a facet.
+- IA-22 (three to five global filters): the facets are this form's fields, not filters over a data view, so all nine stay visible as one labelled native control each; the presets carry the short path, and the four least-used facets (Due and the three switches) sit after the three lists.
+- IA-23 (active filters shown as content): every row's value names its selection ("Mobile App and 2 more", "Any priority"); "Start from" names the preset or saved filter the facets match, or "Custom"; a saved filter in use gets its own row with "Remove saved filter".
+- IA-24 (deliberate defaults): the default state is "My open issues" and writes `""` (OD-Q3, OD-Q7, OD-S1).
+- ACT-20 (toggles are state): Watching, Reported by me and Updated in the last 7 days are switches because each takes complete effect on flip (writes the query at once).
+- CONT-06 (controls carry their consequences): "Next 7 days" carries "Includes overdue issues." (OD-Q8); the limit carries "“Needs you” checks only the issues shown."; the builder's footnote states its sort ("Newest updated first.").
+
+### Replacing and recovering
+
+- ACT-18 and ACT-19 (optimistic with undo; confirmation content): a preset, saved filter, paste or "Start over" that replaces conditions the filters cannot show applies at once; its receipt names what it removed ("Removed: sprint in openSprints()") and offers Undo until the next change or the window closes.
+- STATE-03 (errors are actionable): a rejected token, unreachable site, invalid site, rejected query, failed list and another site's link each name the cause and the field or action that fixes it. Jira's own message is shown for a rejected query (owner).
+- HON-04 (outcome copy states what the system verifiably did): a change reads "Saved" until Jira answers; "Jira accepts this query." appears only after a successful check.
+- COMP-14 (no nested overlays): the multi-select popover opens nothing further; no alert sheets remain on this surface.
+
+### Platform and access
+
+- FORM-02 (no step is a dead end): closing the window is always available and loses nothing, because values save as they change; the status block says what still blocks sync.
+- FORM-03 (inputs look like inputs): native bordered text, secure and search fields in a grouped form.
+- ACT-17 (never disable silently): "Check connection" and "Edit in Jira" stay enabled and explain on press; the Paste button's dimming is the system's, with the row footnote saying what to copy.
+- COMP-19 (native controls wear the theme): system controls only (segmented control, pop-up buttons, switches, popovers, `PasteButton`, `DisclosureGroup`); no custom field chrome, no hand-made glass.
+- A11Y-07 and A11Y-08: every control is reachable in reading order; list loads, failures, receipts and Jira's check are announced.
+- MODE-09 and MODE-10: native settings conventions own the window; the dealt direction lands as the fixed status header and the explicit receipt lines.
+- HON-01: the Keychain note states only P14 facts; list behaviour states only P21 to P27 facts.
 
 ## Structure exit
 
@@ -450,12 +521,12 @@ ROLL:       exception-feed, overview-and-drill, status-first, bbc-ceefax-level-o
 - [x] Contract is valid in its wrapper or sidecar form.
 ````
 
-### Canonical contract (`.considered/settings/CONTRACT.md`, SHA-256 `ed903b811bc7f4ad07fbec76f8ac0729aa1887ca7b184ceceaa162c6c678df03`)
+### Canonical contract (`.considered/settings/CONTRACT.md`, SHA-256 `4e9e4062b3b1086905368308f72c1f8f0e021248ee32d8cbb3e807ac01bf5b1e`)
 
 ````text
 CONSIDERED-CONTRACT v1
-THESIS:     Settings opens with a plain judgment of whether JiraBar is syncing and what to fix, then the fields in dependency order; it refuses a bare form whose only feedback is an unlabeled icon.
-DECISION:   The developer decides whether JiraBar is connected to the right site with an accepted credential and the right query, within a few minutes at setup or after a sync problem; being wrong costs an empty or wrong list or a token pasted where it should not go.
+THESIS:     Settings opens with a plain judgment of whether JiraBar is syncing and what to fix, then lets the developer choose their issues by picking presets, saved filters and facets, never by writing a query; it refuses a bare form whose only feedback is an unlabeled icon and whose way in is a JQL box.
+DECISION:   The developer decides whether JiraBar is connected to the right site with an accepted credential and shows the issues they mean, chosen by picking, within a few minutes at setup or after a sync problem; being wrong costs an empty or wrong list or a token pasted where it should not go.
 MODE:       operate
 QUESTIONS:
   Q1 [P0] Is JiraBar connected and syncing my issues? -> S
@@ -466,10 +537,13 @@ QUESTIONS:
   Q6 [P2] How often does it check Jira? -> Q
   Q7 [P2] How many issues does it show? -> Q
   Q8 [P3] Where do I get a token? -> C
+  Q9 [P2] Does Jira accept the issues I picked? -> Q
+  Q10 [P3] Can I use a search I already have in Jira? -> Q
+  Q11 [P3] What exactly does JiraBar ask Jira for? -> Q
 ZONES:
   S "Is JiraBar syncing?" :: Q1,Q5 :: E1,E2,E3
   C "Your Jira site and sign-in" :: Q2,Q3,Q8 :: E4,E5,E6
-  Q "Which issues, and how often" :: Q4,Q6,Q7 :: E7,E8,E9,E10
+  Q "Which issues, and how often" :: Q4,Q6,Q7,Q9,Q10,Q11 :: E7,E8,E9,E10
 HIERARCHY:
   P0 E1 - the connection judgment is the only thing that tells the developer they can close the window, and every field exists to change it
   P1 E4, E5, E7
@@ -478,11 +552,15 @@ HIERARCHY:
   P4 chrome: window title, close button, section headers, field footnotes
 ACTIONS:
   S1 primary "Check connection" safe
-  S2 tertiary "Get API token" safe
-  S2 tertiary "Preview in Jira" safe
-  S2 tertiary "Presets" safe
-  S2 overflow "Replace Query" destructive
-DELETED:    centered form with spacers - the grouped form is the system settings layout; icon-only Test result - replaced by a text judgment with a time; Preferences window title - macOS names this window App Name Settings; an empty query as a setup problem - an empty query runs My open issues (OD-Q7)
+  S2 secondary "Start from" reversible
+  S2 secondary "Paste" reversible
+  S3 tertiary "Get API token" safe
+  S3 tertiary "Edit in Jira" safe
+  S3 tertiary "Remove saved filter" reversible
+  S4 overflow "Undo" safe
+  S4 overflow "Try again" safe
+  S4 overflow "Start over" reversible
+DELETED:    centered form with spacers - the grouped form is the system settings layout; icon-only Test result - replaced by a text judgment with a time; Preferences window title - macOS names this window App Name Settings; an empty query as a setup problem - an empty query runs My open issues (OD-Q7); Filters or JQL switch - raw JQL lives only under a collapsed Advanced disclosure (OD-Q6); fixed Assigned to You row - Assigned to is a facet (OD-Q2); Sort by filter - not an owner facet, the builder sorts newest updated first; Preview in Jira - replaced by Edit in Jira (OD-Q5); live match count - declined by the owner; Replace Query alert - a replacement applies with a receipt that names what it removed, and Undo
 ROLL:       exception-feed, overview-and-drill, status-first, bbc-ceefax-level-one, cns-ghj4ft77/0
 ````
 
@@ -543,16 +621,17 @@ Assumptions (rows A17, A18, A23 only)
 | Evidence | Location or observation | Limitation |
 | --- | --- | --- |
 | Render or screenshot | none | Specification only: visual, responsive, contrast and render accessibility gates are `blocked`. |
-| Source target | Current implementation: `feature/modernize` at commit `fbe47af`. `JiraBar/Views/PreferencesView.swift` is the window this artifact supersedes; its query field is `TextField("JQL Query:", text: $jql, prompt: Text(DefaultQuery.myOpenIssues))`. `JiraBar/Core/DefaultQuery.swift` defines `myOpenIssues = "assignee = currentUser() AND resolution = Unresolved ORDER BY updated DESC"` and `effective(_:)` (the stored query, or `myOpenIssues` when it is empty or white space), used by the search, the "Open search results" route and the snapshot's query signature (commits `48bdedf`, `4ffc5be`, OD-Q7). The `jql` Defaults key is `Key<String>("jql", default: "")`. No source implements the query filters. | The artifact's filters, presets and states are unbuilt. |
-| Contract lint | `node <skill-dir>/bin/considered.mjs contract .considered/settings/CONTRACT.md`, 2026-12-22, revision 4 (SHA-256 above): "No findings in contract-internal checks", 0 blocking, 0 major, 0 minor. The copies in `STRUCTURE.md` and in this packet are byte-identical to `CONTRACT.md`. | Contract-internal consistency only. |
+| Source target | Current implementation: `feature/modernize` at commit `74b0ddb`. `JiraBar/Views/PreferencesView.swift` is the window this artifact supersedes; its query field is `TextField("JQL Query:", text: $jql, prompt: Text(DefaultQuery.myOpenIssues))` with the footnote "Use advanced search in Jira to create a JQL query and then paste it here.". `JiraBar/Core/DefaultQuery.swift` defines `myOpenIssues = "assignee = currentUser() AND resolution = Unresolved ORDER BY updated DESC"` and `effective(_:)` (the stored query, or `myOpenIssues` when it is empty or white space). `JiraEndpoints.searchResultsURL(jql:)` builds `<base>/issues?jql=<encoded>`. The `jql` Defaults key is `Key<String>("jql", default: "")`; `maxResults` is `Key<String>("maxResults", default: "10")`. The search requests fields `id,assignee,summary,status,issuetype,project`. No source implements the builder, the lists, paste or the save check. | The artifact's builder, lists, receipts and states are unbuilt. |
+| Contract lint | `node <skill-dir>/bin/considered.mjs contract .considered/settings/CONTRACT.md`, 2026-12-22, revision 5 (SHA-256 above): "No findings in contract-internal checks", 0 blocking, 0 major, 0 minor. The copies in `STRUCTURE.md` and in this packet are byte-identical to `CONTRACT.md`. | Contract-internal consistency only. |
 | Source lint | `node <skill-dir>/bin/considered.mjs lint .considered/settings/DESIGN.md`: "No supported source files found". | Not applicable to a Markdown specification. |
-| Jobs lint | Not rerun: `.considered/JOBS.md` is unchanged by revision 4. | Record is a hypothesis from owner interviews. |
+| Jobs lint | `node <skill-dir>/bin/considered.mjs jobs lint .considered/JOBS.md --fix-total`, 2026-12-22: 0 leads. `JOBS.md` is unchanged by revision 5. | Record is a hypothesis from owner interviews. |
 | Accessibility or responsive check | none | Blocked: no render, no VoiceOver or keyboard run. |
-| Jira JQL facts used by §2.3 | Atlassian's Jira Server advanced-searching references, read 2026-12-22: functions (`confluence.atlassian.com/jirasoftwareserver/advanced-searching-functions-reference-939938746.html`): `endOfDay()` / `endOfDay("inc")` "Perform searches based on the end of the current day", where `inc` is `(+/-)nn(y|M|w|d|h|m)` and "If the time unit qualifier is omitted, it defaults to the natural period of the function, e.g. endOfDay("+1") is the same as endOfDay("+1d")"; example "Find issues due by the end of tomorrow: `due < endOfDay("+1")`"; `startOfDay()` / `startOfDay("inc")` likewise. Fields (`…/advanced-searching-fields-reference-939938743.html`): `statusCategory` with values To Do, In Progress, Done (example `statusCategory = "To Do"`); `resolution = unresolved` for unresolved issues; `updated` accepts relative dates in weeks, days, hours and minutes (example `updated < "-2w"`); "the due date relates to the date only (not to the time)". The functions reference names no time zone. | Read from the Server documentation; the Cloud equivalents were not readable through the fetch tool on that date (page truncated). The filters' JQL has not been run against a live Cloud or Server site. |
+| Jira API facts P21 to P26 | Read 2026-12-22 from Atlassian's published OpenAPI specifications: Jira Cloud platform REST v3 (`https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json`; operations `searchProjects`, `getIssueAllTypes`, `searchPriorities`, `getStatusCategories`, `getFavouriteFilters`, `getFilter`, `searchAndReconsileIssuesUsingJql`) and Jira Software Data Center REST 12.0.0 (`https://developer.atlassian.com/server/jira/platform/jira_software_dc_12000_swagger.v3.json`; `getAllProjects`, `searchForProjects`, `getIssueAllTypes`, `getPriorities`, `getStatusCategories`, `getFavouriteFilters`, `getFilter`, `search_1`). The reference pages named in each P row render these specifications. | Data Center 12.0 only; older Server releases are not checked. No endpoint has been called against a live site. |
+| JQL facts P27 | Read 2026-12-22 from Atlassian's JQL references: Cloud fields, functions and operators (`https://support.atlassian.com/jira-software-cloud/docs/jql-fields/`, `…/jql-functions/`, `…/jql-operators/`) and Data Center 12.0 advanced-searching fields, functions and operators (`https://confluence.atlassian.com/jirasoftwareserver/advanced-searching-fields-reference-939938743.html`, `…-functions-reference-939938746.html`, `…-operators-reference-939938745.html`). These references are published on support.atlassian.com and confluence.atlassian.com, not developer.atlassian.com. | The Cloud fields reference has no status-category entry (P24) and documents the project field as `space`; the artifact's `statusCategory = "To Do"` and `"In Progress"` rest on the Data Center reference, and `project` on Cloud on A30. No generated query has been run against a live Cloud or Server site. |
 
 ### Component and library evidence
 
-Not applicable: the artifact uses system SwiftUI and AppKit controls only (`Form`, `Picker`, `Toggle`, `Menu`, `TextField`, `NSWindow`, alerts); no component library is chosen.
+Not applicable: the artifact uses system SwiftUI and AppKit controls only (`Form`, `Picker` in segmented and pop-up styles, `Toggle` in switch and checkbox styles, `popover`, `PasteButton`, `DisclosureGroup`, `TextField`, `NSWindow`); no component library is chosen.
 
 ## Steelman (`EVAL-16`)
 
