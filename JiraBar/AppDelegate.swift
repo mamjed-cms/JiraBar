@@ -66,7 +66,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 extension AppDelegate {
     @objc
     func refreshMenu() {
-        NSLog("Refreshing menu")
+        logger.debug("Refreshing menu")
         self.menu.removeAllItems()
         
         jiraClient.getIssuesByJql() { resp in
@@ -151,7 +151,7 @@ extension AppDelegate {
         }
         
         jiraClient.transitionIssue(issueKey: issueKeyAndTo[0], to: issueKeyAndTo[1]) {
-            print("refreshing")
+            logger.debug("Refreshing after transition")
             self.refreshMenu()
         }
     }
@@ -185,7 +185,7 @@ extension AppDelegate {
     
     @objc
     func openPrefecencesWindow(_: NSStatusBarButton?) {
-        NSLog("Open preferences window")
+        logger.debug("Open preferences window")
         let contentView = PreferencesView()
         if preferencesWindow != nil {
             preferencesWindow.close()
@@ -214,7 +214,7 @@ extension AppDelegate {
     
     @objc
     func openAboutWindow(_: NSStatusBarButton?) {
-        NSLog("Open about window")
+        logger.debug("Open about window")
         let contentView = AboutView()
         if aboutWindow != nil {
             aboutWindow.close()
@@ -243,7 +243,7 @@ extension AppDelegate {
     
     @objc
     func quit(_: NSStatusBarButton) {
-        NSLog("User click Quit")
+        logger.debug("User click Quit")
         NSApplication.shared.terminate(self)
     }
     

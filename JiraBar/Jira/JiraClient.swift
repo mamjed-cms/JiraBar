@@ -77,7 +77,7 @@ public class JiraClient {
                 case .success(let response):
                     completion(response)
                 case .failure(let error):
-                    print("\(url):  \(error)")
+                    logger.error("Request failed: \(error.localizedDescription, privacy: .public)")
                     completion(JiraResponse())
                     sendNotification(body: error.localizedDescription)
                 }
@@ -98,7 +98,7 @@ public class JiraClient {
                 case .success(let response):
                     completion(response.transitions)
                 case .failure(let error):
-                    print("\(url):  \(error)")
+                    logger.error("Request failed: \(error.localizedDescription, privacy: .public)")
                     completion([Transition]())
                     sendNotification(body: error.localizedDescription)
                 }
@@ -127,8 +127,7 @@ public class JiraClient {
                     sendNotification(title: "JiraBar", body: "Successfully transitioned issue")
                     completion()
                 case .failure(let error):
-                    print("\(url):  \(error)")
-                    print(response.debugDescription)
+                    logger.error("Request failed: \(error.localizedDescription, privacy: .public)")
                     sendNotification(body: error.localizedDescription)
                 }
             }
@@ -149,7 +148,7 @@ public class JiraClient {
                     switch response.result {
                     case .success:  completion(true)
                     case .failure(let error):
-                        print(error)
+                        logger.error("Credential check failed: \(error.localizedDescription, privacy: .public)")
                         completion(false)
                     }
                 }
@@ -177,7 +176,7 @@ public class JiraClient {
                             completion(true)
                         }
                     case .failure(let error):
-                        print(error)
+                        logger.error("Credential check failed: \(error.localizedDescription, privacy: .public)")
                         completion(false)
                     }
                 }
