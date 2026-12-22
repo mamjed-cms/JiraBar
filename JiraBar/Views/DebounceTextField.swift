@@ -23,9 +23,9 @@ struct DebounceTextField: View {
     
     var body: some View {
         TextField(label, text: $value)
-            .disableAutocorrection(true)
+            .autocorrectionDisabled(true)
             .textFieldStyle(.roundedBorder)
-            .onChange(of: value) { _ in
+            .onChange(of: value) {
                 scheduleFlush()
             }
             .onSubmit(flush)

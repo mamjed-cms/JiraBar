@@ -52,12 +52,12 @@ private struct CloudPreferencesView: View {
             Spacer()
             Form {
                 TextField("Email:", text: $jiraUsername)
-                    .textFieldStyle(RoundedBorderTextFieldStyle())
+                    .textFieldStyle(.roundedBorder)
 
                 LabeledContent("Org Name:") {
                     HStack {
                         Text("https://")
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(Color.secondary)
 
                         DebounceTextField(label: "", value: $orgNameState) { _ in
                             orgNameState = orgNameState.trimmingCharacters(in: .whitespaces)
@@ -67,21 +67,21 @@ private struct CloudPreferencesView: View {
                         .frame(width: 150)
 
                         Text(".atlassian.net")
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(Color.secondary)
                     }
                 }
 
                 LabeledContent("API Token:") {
                     HStack {
                         SecureField("", text: $jiraToken)
-                            .textFieldStyle(RoundedBorderTextFieldStyle())
+                            .textFieldStyle(.roundedBorder)
 
                         Button("Test") {
                             jiraTokenValidator.validate()
                         }
 
                         Image(systemName: jiraTokenValidator.iconName)
-                            .foregroundColor(jiraTokenValidator.iconColor)
+                            .foregroundStyle(jiraTokenValidator.iconColor)
                     }
                 }
 
@@ -136,26 +136,26 @@ private struct ServerPreferencesView: View {
                     Text("Username & Password").tag(JiraServerAuthType.basic)
                 }
                 .frame(width: 300)
-                .onChange(of: serverAuthType) { _ in
+                .onChange(of: serverAuthType) {
                     jiraTokenValidator.setLoading()
                 }
 
                 if serverAuthType == .basic {
                     TextField("Username:", text: $jiraUsername)
-                        .textFieldStyle(RoundedBorderTextFieldStyle())
+                        .textFieldStyle(.roundedBorder)
                 }
 
                 LabeledContent(serverAuthType == .pat ? "Token:" : "Password:") {
                     HStack {
                         SecureField("", text: $jiraToken)
-                            .textFieldStyle(RoundedBorderTextFieldStyle())
+                            .textFieldStyle(.roundedBorder)
 
                         Button("Test") {
                             jiraTokenValidator.validate()
                         }
 
                         Image(systemName: jiraTokenValidator.iconName)
-                            .foregroundColor(jiraTokenValidator.iconColor)
+                            .foregroundStyle(jiraTokenValidator.iconColor)
                     }
                 }
 
@@ -186,11 +186,11 @@ private struct QuerySection: View {
 
     var body: some View {
         TextField("JQL Query:", text: $jql)
-            .textFieldStyle(RoundedBorderTextFieldStyle())
+            .textFieldStyle(.roundedBorder)
         Text("Use advanced search in Jira to create a JQL query and then paste it here.")
             .font(.footnote)
         TextField("Max Results:", text: $maxResults)
-            .textFieldStyle(RoundedBorderTextFieldStyle())
+            .textFieldStyle(.roundedBorder)
             .frame(width: 120)
         Picker("Refresh Rate:", selection: $refreshRate) {
             Text("1 minute").tag(1)
