@@ -17,7 +17,8 @@ struct ExpandedIssueLines<Model: PopoverModel>: View {
             }
         }
         .font(DesignTokens.TypeRole.callout)
-        .padding(.leading, DesignTokens.Layout.expansionIndent)
+        .padding(.leading, DesignTokens.Layout.contentInset + DesignTokens.Layout.expansionIndent)
+        .padding(.trailing, DesignTokens.Layout.contentInset)
         .padding(.bottom, DesignTokens.Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)
     }

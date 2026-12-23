@@ -18,6 +18,9 @@ protocol PopoverModel: AnyObject, Observable {
     func perform(_ command: PopoverCommand)
     /// Double-click on a row, or "Open in Jira" in its context menu.
     func open(_ row: RowID)
+    /// A click on a row or a done-stage title, with the event's click count: the first click selects
+    /// (and toggles a title); the second click of a double-click opens what the first one selected.
+    func click(_ row: RowID, count: Int)
     /// A transition chosen from a row's context menu: the row is selected first (F3).
     func chooseTransition(_ transition: TransitionOption, forIssue key: String)
     /// E7 click, or → from the list or an empty find field.

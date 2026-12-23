@@ -234,12 +234,15 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
         }
     }
 
-    /// Makes the list's table first responder, so the selection shows in the accent colour and
-    /// VoiceOver starts on the selected row.
+    /// Moves keyboard focus to the list: its table when it has one, otherwise the window's content, so
+    /// the find field gives up focus and every key reaches the window's key monitor (§2.6). VoiceOver
+    /// starts on the selected row through the list's accessibility focus.
     func focusList() {
         guard let window = windowShown, let content = window.contentView else { return }
         if let table = Self.firstTable(in: content) {
             window.makeFirstResponder(table)
+        } else if window.firstResponder !== content, !window.makeFirstResponder(content) {
+            window.makeFirstResponder(nil)
         }
     }
 

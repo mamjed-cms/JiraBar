@@ -30,7 +30,7 @@ struct PopoverHeader<Model: PopoverModel>: View {
                 }
             }
             .frame(minHeight: 28, alignment: .leading)
-            .animation(reduceMotion ? nil : DesignTokens.Motion.findSwap, value: summary.isFindOpen)
+            .animation(reduceMotion ? nil : MotionTokens.crossfade, value: summary.isFindOpen)
         }
         .padding(.horizontal, DesignTokens.Space.m)
         .padding(.top, DesignTokens.Space.s)

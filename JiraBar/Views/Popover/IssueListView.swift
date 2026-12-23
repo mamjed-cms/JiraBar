@@ -1,26 +1,30 @@
+import AppKit
 import SwiftUI
 
-/// List row insets: every row inset 12 pt, no separators (§2.2 order 3 and 5).
-enum PopoverListInsets {
-    static let row = EdgeInsets(top: 0, leading: DesignTokens.Space.m, bottom: 0, trailing: DesignTokens.Space.m)
-}
-
-/// One item of the flat list: SwiftUI's `List` takes a selection tag only on the rows that carry one,
-/// so the statement block, plain section titles, the expansion and the notices are never selected.
+/// One block of the list: the statement block, a section title, an issue row with its expanded lines
+/// when it is the selection, or the capped notice. The selected row and its expansion are one block,
+/// so they move, measure and scroll together.
 private enum ListItem: Identifiable {
     case statement(StatementContent)
     case title(ListSection, isFirst: Bool)
-    case row(ListRow)
-    case expansion(Expansion)
+    case row(ListRow, expansion: Expansion?)
     case capped(CappedNotice)
 
     var id: String {
         switch self {
         case .statement: "statement"
         case .title(let section, _): "title:\(section.id)"
-        case .row(let row): "row:\(row.id)"
-        case .expansion(let expansion): "expansion:\(expansion.key)"
+        case .row(let row, _): Self.rowID(row.id)
         case .capped: "capped"
+        }
+    }
+
+    /// The block id of a selectable stop.
+    static func rowID(_ id: RowID) -> String {
+        switch id {
+        case .issue(let key): "row:issue:\(key)"
+        case .openKey(let key): "row:key:\(key)"
+        case .section(let section): "title:\(section)"
         }
     }
 
@@ -30,10 +34,8 @@ private enum ListItem: Identifiable {
         for (index, section) in summary.sections.enumerated() {
             if section.title != nil { items.append(.title(section, isFirst: index == 0 && summary.statement == nil)) }
             for row in section.rows {
-                items.append(.row(row))
-                if row.id == summary.selection, let expansion = summary.expansion {
-                    items.append(.expansion(expansion))
-                }
+                let expansion = row.id == summary.selection ? summary.expansion : nil
+                items.append(.row(row, expansion: expansion))
             }
         }
         if let notice = summary.cappedNotice { items.append(.capped(notice)) }
@@ -44,95 +46,134 @@ private enum ListItem: Identifiable {
 /// E4, E1 and E9: the statement block, "Needs you" first, then one section per Jira status by stage
 /// (done-stage sections collapsed), with the selected row expanded in place and the capped notice
 /// last. A single click selects and expands (OD3, OD-V1); double-click, Return or "Open in Jira" opens.
-/// The header sits in a top safe-area bar so the system scroll edge effect applies.
+/// Rows are a lazy stack in a scroll view, so their rhythm, the soft highlight, hover and the expand
+/// and collapse motion follow the design tokens exactly; the window's key monitor routes every key
+/// (§2.6). The header sits in a top safe-area bar so the system scroll edge effect applies.
 struct IssueListView<Model: PopoverModel>: View {
     @Bindable var model: Model
     @Namespace private var rotorNamespace
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AccessibilityFocusState private var accessibilityFocus: RowID?
 
     private var summary: PopoverSummary { model.summary }
 
     var body: some View {
         ScrollViewReader { proxy in
-            List(selection: $model.selection) {
-                ForEach(ListItem.items(for: summary)) { item in
-                    itemView(item)
-                        .listRowSeparator(.hidden)
-                        .listRowInsets(PopoverListInsets.row)
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(ListItem.items(for: summary)) { item in
+                        ListItemView(model: model, item: item, selection: summary.selection, accessibilityFocus: $accessibilityFocus)
+                            .accessibilityRotorEntry(id: item.id, in: rotorNamespace)
+                            .id(item.id)
+                    }
+                    PlaceholderRows(count: summary.placeholderRowCount)
                 }
-                PlaceholderRows(count: summary.placeholderRowCount)
+                .padding(.bottom, DesignTokens.Space.s)
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .environment(\.defaultMinListRowHeight, 0)
-            .contextMenu(forSelectionType: RowID.self) { ids in
-                RowContextMenu(model: model, ids: ids)
-            } primaryAction: { ids in
-                if let id = ids.first { model.open(id) }
-            }
+            .scrollIndicators(.automatic)
             .accessibilityRotor(PopoverCopy.needsYou) {
                 ForEach(summary.sections.filter(\.isNeedsYou).flatMap(\.rows)) { row in
-                    AccessibilityRotorEntry(Text(row.title), id: row.id, in: rotorNamespace)
+                    AccessibilityRotorEntry(Text(row.title), id: ListItem.rowID(row.id), in: rotorNamespace)
                 }
             }
-            .animation(reduceMotion ? nil : .default, value: summary.selection)
-            .animation(reduceMotion ? nil : .default, value: summary.sections)
             .onChange(of: summary.selection) { _, selection in
-                // Scroll only as far as needed to show the whole expansion (§2.7.9).
+                // Scroll only as far as needed to show the whole block (§2.7.9).
                 guard let selection else { return }
-                if let key = summary.expansion?.key, selection.issueKey == key {
-                    proxy.scrollTo("expansion:\(key)")
-                } else {
-                    proxy.scrollTo("row:\(selection)")
-                }
+                proxy.scrollTo(ListItem.rowID(selection))
             }
+            .onAppear(perform: focusSelectionForVoiceOver)
             .safeAreaBar(edge: .top, spacing: 0) {
                 PopoverHeader(model: model)
             }
         }
     }
 
-    @ViewBuilder
-    private func itemView(_ item: ListItem) -> some View {
+    /// VoiceOver starts on the pre-expanded row, as focus did when the list was a table (§2.6).
+    private func focusSelectionForVoiceOver() {
+        accessibilityFocus = summary.selection
+    }
+}
+
+/// One block, by kind. A single view type per element keeps the lazy stack's identity cheap.
+private struct ListItemView<Model: PopoverModel>: View {
+    let model: Model
+    let item: ListItem
+    let selection: RowID?
+    var accessibilityFocus: AccessibilityFocusState<RowID?>.Binding
+
+    var body: some View {
         switch item {
         case .statement(let statement):
             StatementBlock(statement: statement, perform: model.perform)
+                .padding(.horizontal, DesignTokens.Layout.contentInset)
                 .padding(.vertical, DesignTokens.Space.xs)
-                .selectionDisabled()
         case .title(let section, let isFirst):
-            if section.isDoneStage {
-                SectionTitle(section: section, isFirst: isFirst) { toggle(section.id) }
-                    .tag(RowID.section(section.id))
-            } else {
-                SectionTitle(section: section, isFirst: isFirst) {}
-                    .selectionDisabled()
-            }
-        case .row(let row):
-            IssueRow(row: row, isSelected: row.id == summary.selection)
-                .tag(row.id)
-                .accessibilityRotorEntry(id: row.id, in: rotorNamespace)
-                .accessibilityAction(named: PopoverCopy.openInJira) { model.open(row.id) }
-                .accessibilityActions {
-                    if !row.isMovePending {
-                        ForEach(row.transitions) { transition in
-                            Button(PopoverCopy.moveTo(transition)) {
-                                if let key = row.issueKey { model.chooseTransition(transition, forIssue: key) }
-                            }
-                        }
-                    }
-                }
-        case .expansion(let expansion):
-            ExpandedIssueLines(model: model, expansion: expansion)
-                .selectionDisabled()
+            SectionTitle(section: section, isFirst: isFirst, isSelected: selection == .section(section.id), click: clickTitle(section.id))
+                .accessibilityFocused(accessibilityFocus, equals: .section(section.id))
+        case .row(let row, let expansion):
+            IssueBlock(model: model, row: row, expansion: expansion, isSelected: row.id == selection)
+                .accessibilityFocused(accessibilityFocus, equals: row.id)
         case .capped(let notice):
             CappedNoticeRow(notice: notice, perform: model.perform)
-                .selectionDisabled()
+                .padding(.horizontal, DesignTokens.Layout.contentInset)
         }
     }
 
-    private func toggle(_ id: String) {
-        model.selection = .section(id)
-        model.perform(.toggleSection(id))
+    private func clickTitle(_ id: String) -> () -> Void {
+        { [model] in model.click(.section(id), count: NSApp.currentEvent?.clickCount ?? 1) }
+    }
+}
+
+/// An issue row (or the "Open {KEY} in Jira" row) with its expanded lines when selected. The line takes
+/// the highlight, hover, clicks and the context menu; the expansion fades in a beat after the space
+/// opens and leaves faster than it came (`MotionTokens.expandingContent`).
+private struct IssueBlock<Model: PopoverModel>: View {
+    let model: Model
+    let row: ListRow
+    let expansion: Expansion?
+    let isSelected: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HighlightedLine(isSelected: isSelected) {
+                IssueRow(row: row, isSelected: isSelected)
+            }
+            .onTapGesture(perform: click)
+            .contextMenu {
+                RowContextMenu(model: model, row: row)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(row.accessibilityLabel)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+            .accessibilityAction(.default, select)
+            .accessibilityAction(named: PopoverCopy.openInJira, open)
+            .accessibilityActions {
+                if !row.isMovePending, let key = row.issueKey {
+                    ForEach(row.transitions) { transition in
+                        Button(PopoverCopy.moveTo(transition)) { model.chooseTransition(transition, forIssue: key) }
+                    }
+                }
+            }
+            if let expansion {
+                ExpandedIssueLines(model: model, expansion: expansion)
+                    .transition(MotionTokens.expandingContent(reduceMotion: reduceMotion))
+            }
+        }
+    }
+
+    /// A second click of a double-click opens the row the first click selected, even if the expansion
+    /// above it has since moved another row under the pointer.
+    private func click() {
+        model.click(row.id, count: NSApp.currentEvent?.clickCount ?? 1)
+    }
+
+    private func select() {
+        model.click(row.id, count: 1)
+    }
+
+    private func open() {
+        model.open(row.id)
     }
 }
 
@@ -151,7 +192,8 @@ private struct CappedNoticeRow: View {
                 .buttonStyle(.link)
         }
         .font(DesignTokens.TypeRole.notice)
-        .padding(.vertical, DesignTokens.Space.s)
+        .padding(.top, DesignTokens.Space.l)
+        .padding(.bottom, DesignTokens.Space.s)
     }
 
     private func openSearchResults() {
@@ -162,17 +204,12 @@ private struct CappedNoticeRow: View {
 /// Control-click or right-click a row: Open in Jira · Move to ▸ (Jira's transitions).
 private struct RowContextMenu<Model: PopoverModel>: View {
     let model: Model
-    let ids: Set<RowID>
-
-    private var row: ListRow? {
-        guard ids.count == 1, let id = ids.first else { return nil }
-        return model.summary.row(id)
-    }
+    let row: ListRow
 
     var body: some View {
-        if let row, let key = row.issueKey {
-            Button(PopoverCopy.openInJira) { model.open(row.id) }
-            if !row.transitions.isEmpty, !row.isMovePending {
+        if let key = row.issueKey {
+            Button(PopoverCopy.openInJira, action: open)
+            if !row.transitions.isEmpty, !row.isMovePending, case .issue = row.id {
                 Menu(PopoverCopy.moveSubmenu) {
                     ForEach(row.transitions) { transition in
                         Button(transition.name) { model.chooseTransition(transition, forIssue: key) }
@@ -180,5 +217,9 @@ private struct RowContextMenu<Model: PopoverModel>: View {
                 }
             }
         }
+    }
+
+    private func open() {
+        model.open(row.id)
     }
 }

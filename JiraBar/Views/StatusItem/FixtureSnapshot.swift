@@ -151,7 +151,16 @@ enum FixtureSnapshot {
                 visible.origin.y += view.isFlipped ? insets.top : insets.bottom
                 visible.size.height -= insets.top + insets.bottom
                 NSBezierPath(rect: visible).addClip()
-                for row in descendants(of: scrollView) where String(describing: type(of: row)).hasSuffix("TableRowView") {
+                let tableRows = descendants(of: scrollView).filter { String(describing: type(of: $0)).hasSuffix("TableRowView") }
+                if tableRows.isEmpty {
+                    // A SwiftUI scroll view (the issue list): its clip view draws the visible content.
+                    let clip = scrollView.contentView
+                    if let clipRep = clip.bitmapImageRepForCachingDisplay(in: clip.bounds) {
+                        clip.cacheDisplay(in: clip.bounds, to: clipRep)
+                        composite(clipRep, in: clip.convert(clip.bounds, to: view))
+                    }
+                }
+                for row in tableRows {
                     // An unselected row paints an opaque white fill offscreen where the window shows through
                     // live, so only its contents are drawn; a selected row also needs its highlight.
                     let parts = (row as? NSTableRowView)?.isSelected == true ? [row] : row.subviews

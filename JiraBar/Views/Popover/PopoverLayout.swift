@@ -5,16 +5,21 @@ import Foundation
 /// footnote and update rows, up to `min(620 pt, visible screen height − 80 pt)`. Computed when the
 /// window opens and held while it is open. Heights are estimates from the type roles (§14).
 enum PopoverLayout {
-    private static let headerBase = 12.0 + 16 + 4 + 28 + 12
+    private typealias Space = DesignTokens.Space
+    private typealias Layout = DesignTokens.Layout
+    /// Top padding, the status line's row (the gear's hit area), the gap, the anchor's line, the bottom.
+    private static let headerBase = Space.s + Layout.iconHitArea + Space.xs + Layout.anchorLine + Space.m
     private static let statusLineExtraLine = 16.0
-    private static let rowHeight = 26.0
-    private static let titleHeight = 16.0 + 20 + 4
-    private static let firstTitleHeight = 8.0 + 20 + 4
-    /// Four lines of `.callout` with 4 pt between them, 8 pt below, and the summary's second line.
-    private static let expansionReserve = 4 * 20.0 + 3 * 4 + 8 + 20
+    private static let rowHeight = Layout.rowHeight
+    private static let titleHeight = Space.m + Layout.titleHeight
+    private static let firstTitleHeight = Layout.titleHeight
+    /// The expanded lines (4 pt above; the controls' line, three text lines with 4 pt between them;
+    /// 12 pt below) and the summary's second line.
+    private static let expansionReserve = Space.xs + 22 + 3 * (Space.xs + 15) + Space.m + 12
     private static let statementLine = 18.0
     private static let statementButtons = 32.0
-    private static let cappedNotice = 44.0
+    private static let cappedNotice = Space.l + 16 + Space.s
+    private static let listBottom = Space.s
     private static let footnoteRow = 24.0
     private static let updateRow = 28.0
 
@@ -40,6 +45,7 @@ enum PopoverLayout {
         if listsIssue { height += expansionReserve }
         height += Double(summary.placeholderRowCount) * rowHeight
         if summary.cappedNotice != nil { height += cappedNotice }
+        height += listBottom
         if summary.fixtureLabel != nil { height += footnoteRow }
         if summary.hasUpdate { height += updateRow }
         return max(0, min(cap, height))

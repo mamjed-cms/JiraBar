@@ -188,6 +188,22 @@ final class PopoverSession: PopoverModel, StatusItemControllerDelegate {
         }
     }
 
+    func click(_ row: RowID, count: Int) {
+        switch row {
+        case .section(let id):
+            // A double-click on a title would toggle it twice; only the first click counts.
+            guard count < 2 else { return }
+            selection = row
+            toggleSection(id)
+        case .issue, .openKey:
+            if count >= 2, let selected = summary.selection, selected.issueKey != nil {
+                open(selected)
+            } else {
+                selection = row
+            }
+        }
+    }
+
     func chooseTransition(_ transition: TransitionOption, forIssue key: String) {
         // A context-menu move selects its row first, so pending and the outcome show in E1 (F3).
         updateWindow { $0.selection = .issue(key) }
