@@ -2,7 +2,7 @@
   "schema": "considered.review/v1",
   "surfaceId": "settings",
   "status": "final",
-  "reviewPass": "initial",
+  "reviewPass": "follow-up",
   "freshContext": true,
   "freshContextLimitation": null,
   "reviewScope": "specification-only",
@@ -12,18 +12,23 @@
     "previewEvidence": [
       {
         "kind": "source",
-        "location": ".considered/settings/DESIGN.md (revision 5, SHA-256 107539eb08a60b8e84d7720ad08057ff5fc598996b95d0e4e10bf90d4b4bfb9c)",
-        "limitation": "Specification only. No render, screenshot, keyboard run or VoiceOver run exists."
+        "location": ".considered/settings/DESIGN.md (revision 6, whole file)",
+        "limitation": "Specification only. No render, screenshot, VoiceOver or keyboard run exists."
       },
       {
         "kind": "source",
-        "location": "JiraBar/Views/PreferencesView.swift, JiraBar/Views/DebounceTextField.swift, JiraBar/Core/JiraEndpoints.swift, JiraBar/Core/CachedSecret.swift, JiraBar/Core/IdentityPolicy.swift, JiraBar/AppDelegate.swift (read to check claims about current behaviour)",
-        "limitation": "Current behaviour only; nothing in the artifact is built."
+        "location": "JiraBar/AppDelegate.swift windowClosed(notification:) and scheduleRefreshTimer() (lines 77-85, 324-334)",
+        "limitation": "Read to confirm P2: closing the settings window calls scheduleRefreshTimer(), which fires a refresh at once."
       },
       {
         "kind": "manual",
-        "location": "developer.apple.com: HIG Typography (macOS built-in text styles; 'macOS doesn't support Dynamic Type'), HIG Settings (dim minimize and maximize; 'App Name Settings' for a single pane), SwiftUI PasteButton ('validates and invalidates based on changes to the pasteboard on iOS, but not on macOS'); developer.atlassian.com: Jira Cloud rate limiting (429 with Retry-After); support.atlassian.com: Jira Cloud JQL fields (no status category entry; statusCategory = Done named under Resolution). Read 2026-12-22.",
-        "limitation": "Documentation reads only. No endpoint called against a live Cloud or Server site."
+        "location": "Atlassian Jira Cloud platform REST v3 OpenAPI (developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json), read 2026-12-22: searchProjects responses, search/jql maxResults, getFilter responses",
+        "limitation": "Documentation only. No live site was called."
+      },
+      {
+        "kind": "manual",
+        "location": "developer.apple.com documentation JSON, read 2026-12-22: SwiftUI PasteButton, View.safeAreaBar(edge:alignment:spacing:content:), View.scrollEdgeEffectStyle(_:for:), Picker, View.onPasteCommand(of:perform:), AppKit NSPasteboard.AccessBehavior",
+        "limitation": "Documentation only. Rendering was not checked."
       }
     ],
     "contractPlacement": "sidecar",
@@ -34,26 +39,27 @@
     "sourceLint": "blocked",
     "renderInspection": "blocked",
     "responsiveInspection": "blocked",
-    "accessibilityInspection": "blocked"
+    "accessibilityInspection": "blocked",
+    "accessibilitySpecReview": "findings"
   },
   "accessibilityGates": {
-    "A11Y-01": "blocked",
-    "A11Y-02": "blocked",
-    "A11Y-03": "blocked",
-    "A11Y-04": "blocked",
-    "A11Y-05": "blocked",
-    "A11Y-06": "blocked",
-    "A11Y-07": "blocked",
-    "A11Y-08": "blocked",
-    "A11Y-09": "blocked",
-    "A11Y-10": "blocked",
-    "A11Y-11": "blocked",
-    "A11Y-12": "blocked"
+    "A11Y-01": "blocked (no render; contrast unmeasured)",
+    "A11Y-02": "blocked (no render)",
+    "A11Y-03": "blocked (the spec pairs every state with a symbol and a sentence; how it looks in context needs a render)",
+    "A11Y-04": "blocked (system controls only; how the focus ring looks needs a render)",
+    "A11Y-05": "blocked (names specified; what VoiceOver actually announces needs a run)",
+    "A11Y-06": "blocked (lead: the borderless trailing buttons in footnote rows and the small bordered 'Try again' button may be smaller than 24 pt)",
+    "A11Y-07": "blocked (lead: no focus destination is specified for when the focused control removes itself)",
+    "A11Y-08": "fail (F1: several errors are left out of the announcement list)",
+    "A11Y-09": "blocked (system transitions only; needs a run with Reduce Motion on)",
+    "A11Y-10": "not applicable (no charts)",
+    "A11Y-11": "blocked (E1 is h1; section header levels are not stated)",
+    "A11Y-12": "blocked (inline errors sit under their fields and are set as the field hint; announcement needs a run)"
   },
   "priorityTiers": {
     "P0": "E1 connection judgment",
-    "P1": ["E4 Jira site", "E5 Sign-in and Check connection", "E7 the builder (Start from, facets, exception rows, query receipt)"],
-    "P2": ["E2 last successful update", "E3 fix links", "E8 issue limit", "E9 refresh interval"],
+    "P1": ["E4 Jira site", "E5 Sign-in", "E7 issue builder"],
+    "P2": ["E2 count and last update", "E3 fix links", "E8 issue limit", "E9 refresh interval"],
     "P3": ["E6 token help link", "E10 paste, Edit in Jira, Advanced"],
     "P4": ["window title", "close button", "section headers", "field footnotes"]
   },
@@ -61,212 +67,221 @@
     {
       "id": "F1",
       "severity": "S1",
-      "rule": "HON-01",
-      "description": "The P0 states a result for a query that has not run: after a change in this window, E1/E2 show the last sync's count, and the 'No issues match' line puts the new 'Start from' name on that old result.",
-      "evidence": "DESIGN §3.1 'No issues match': \"No issues match “{Start from name}” · updated {age}\"; 'Connected': \"{n} issues · updated {age}\". A13 and §6 ConnectionChecker: Check connection and the save check (§2.6, A36) search with maxResults=1 and never produce a count; 'The issue count in the status block is the last sync's (P3)'. No sync runs on a query change: P2 refreshes on the timer and when the window closes. Arrival state 'the list shows the wrong issues': the list is empty, the person picks 'Watching', the save check accepts, and E1 reads 'No issues match “Watching”', a claim about a query Jira has not been asked to list. With n > 0, '12 issues' sits beside the new selection without saying it belongs to the old one.",
-      "fix": "Have the sync state record the query text it ran. E1 and E2 name that query, or name none, and never the current 'Start from' value. Once the stored jql differs from the synced query, replace the count line with \"Your changes apply at the next update · last updated {age}\" until a sync with the stored query finishes. Add SettingsSummary unit tests for a count after a query change. A refresh right after an accepted save check would also fix it, but it shows a count for the new query, which comes close to the live count the owner declined: ask the owner before taking that route.",
-      "effort": "M"
+      "rule": "A11Y-08",
+      "section": "§5 VoiceOver (Announcements); §3.1 Limit invalid, Keychain write failed, Site invalid; §3.2 Needs a filter; §3.3 Not saved; §2.5 Advanced",
+      "description": "Several errors appear without any announcement: 'Not saved' for a query with no filter (from the builder or from Advanced), Limit invalid, Keychain write failed, and Site invalid when the site field is saved.",
+      "evidence": "§5 announces only check results, save-check outcomes, list failures and receipts, and says 'Changing a facet announces nothing beyond the control's own value change until the check returns.' A query with no filter runs no check and gets no receipt (§3.3 'Not saved: no receipt; the needs a filter row says it'), so a VoiceOver user who sets Anyone plus Any status hears no sign that nothing was saved. The limit and Keychain errors are 'inline only' (§3.1) and reach VoiceOver only through the field's hint, which is not read when it changes.",
+      "fix": "Add to the §5 announcement list: the Needs a filter row ('Choose at least one filter. Not saved.'), Limit invalid, Keychain write failed, and E1 changing to Site invalid. Post each one as an AccessibilityNotification.Announcement when it first appears. Add an SS fixture that asserts the announcement text for each.",
+      "effort": "S"
     },
     {
       "id": "F2",
-      "severity": "S2",
-      "rule": "HON-01",
-      "description": "Nothing stops credentialed requests from reaching a half-typed site. The site and URL fields autosave at 0.5 s pauses, and the documents disagree on whether a site change triggers requests, so 'Sent only to {site}' and anti-need X3 are not guaranteed.",
-      "evidence": "DESIGN §6 reuses the 'existing DebounceTextField for site and URL'. Source: DebounceTextField.debounceSeconds = 0.5, and each flush writes Defaults orgName/jiraHost, which becomes the configured host for JiraEndpoints (P14). STRUCTURE (frozen) layout plan: 'The facet lists load when Settings opens with a site and a credential present, and again when either changes'. DESIGN §2.4 lists open, successful check and network return only. menu-bar-popover A17 (frozen): Cloud /myself is 'fetched ... on a site or credential change'. Editing a Server URL with a saved PAT or password (the 'Site unreachable' → 'Check site' path), and pausing at a host that resolves (e.g. 'https://jira.co' on the way to 'https://jira.company.com'), sends the Authorization header to that host. The Keychain note 'Saved in your Keychain. Sent only to {site}.' then names whatever was typed. Today nothing sends a request on a site edit; only Test, the timer and window close do.",
-      "fix": "In §2.4 and §6, specify that the site and Jira URL fields commit on Return or when focus leaves the field, with no 0.5 s debounce. Specify that no automatic credentialed request (facet lists, identity probe, save check) goes to a site until 'Check connection' has succeeded for that exact site and credential. Make STRUCTURE's layout plan match. Add an AppDelegate/FacetCatalog test that a site edit sends nothing until a successful check.",
+      "severity": "S1",
+      "rule": "STATE-03",
+      "section": "§3.1 'Jira server error' row; §3.3 'Not checked: can't reach the site' and 'Not checked: server error'",
+      "description": "Some errors say what failed but not whether JiraBar retries or what the person should do.",
+      "evidence": "§3.1 5xx row: E1 'Jira returned an error ({code})', E2 'Last updated {age}', no E3 link, and the result line repeats the same words. Nothing says the fault is on Jira's side, that JiraBar tries again on its own, or that the settings are fine, so the developer may change a working token. §3.3 'Saved. Jira couldn't check it right now ({code}).' and 'Saved. JiraBar couldn't reach {site}, so Jira hasn't checked it.' do not tell the person when or how the check runs again. That rule exists only as a builder note in parentheses.",
+      "fix": "5xx E1/E2: 'Jira had a problem ({code})' / 'Nothing to change here. JiraBar tries again at the next refresh · last updated {age}'. Save-check receipts: '…so Jira hasn't checked it. It checks again after your next change, or press Check connection.' and '…right now ({code}). It checks again after your next change.'",
       "effort": "S"
     },
     {
       "id": "F3",
       "severity": "S2",
-      "rule": "ACT-19",
-      "description": "Replacing a hand-written query names nothing removed, and Undo is lost at the next change. A query the filters cannot show can be destroyed and never rebuilt, against OD-Q6 ('Conditions are never dropped silently').",
-      "evidence": "DESIGN §2.6: 'Start from', paste or 'Start over' 'show a receipt with Undo that names any kept conditions it removed'. §6 IssueFilterReading.asWritten carries no IssueFilter and no kept conditions, so a 'Start from' or paste over an as-written (OR/NOT) query reads only \"Now showing “Watching”.\" plus Undo (§3.3, §3.5). 'Start over' shows only the first 80 characters. Undo is 'Available until the next change or until the window closes', so a single facet toggle after the replacement removes the only way back to an OR query the builder cannot express.",
-      "fix": "Every replacement receipt names what it replaced. An as-written query reads \"Replaced your query: {full text, wrapping, selectable}\", with no 80-character cut. Keep the text from before the replacement as view state for the window's lifetime, behind a 'Put back previous query' button that survives later facet changes until the window closes. Add RT tests: as-written, then Start from, then facet change, then put back.",
+      "rule": "ACT-18",
+      "section": "§2.6 'Site, Jira URL or credential saved'; §2.2 E4; §5 Keyboard (Esc closes the window); §2.5 Advanced; §10; §11 second open question",
+      "description": "Leaving Settings can send the stored credential to a host that was never checked, and possibly half-typed. This contradicts the artifact's own risk statement and AT-01.",
+      "evidence": "The site fields save when focus leaves them (E4), and the spec does not exempt closing. §5 makes Esc close the window, and §2.5 says closing finishes editing. Closing then runs the close refresh (P2; confirmed in AppDelegate.windowClosed → scheduleRefreshTimer → fire()). Example: type 'https://jira.co' on the way to 'jira.company.com', press Esc or ⌘W, and the personal access token goes as a Bearer header to jira.co. §10 admits the close refresh is the first request to a changed site, and §11 recommends keeping it. The gate is in memory only, so the next timer tick or a relaunch would also send to the unchecked host. This contradicts FRAME Flow facts Risk ('no automatic request goes to a site or credential until Check connection or a sync has succeeded with it'), ledger T-8 ('a half-typed host never receives the credential') and AT-01 ('no request of any kind … until Check connection is pressed'). It is the exact cost the DECISION names: 'a token pasted where it should not go'.",
+      "fix": "(1) Remove Esc-to-close; ⌘W and the close button stay. On close, an edit still in progress in the Cloud site, Jira URL or Advanced field is thrown away and the last saved value restored, not committed. (2) Make every automatic credentialed request (close refresh, timer, launch) wait on ConnectionGate. Keep the gate across launches as a digest of the last site and account that succeeded, stored in the approved snapshot cache (OD5, which already holds the identity digest, A17), not in a Defaults key. Until the connection is checked, the issue window shows an action-needed 'Settings not checked' line with 'Open Settings'. Add AT-04: edit the URL, press ⌘W or Esc, and no request goes to any host. The owner answers §11 Q2 with this evidence.",
       "effort": "M"
     },
     {
       "id": "F4",
-      "severity": "S3",
-      "rule": "HIER-04",
-      "description": "The P0's emphasis budget counts a size step macOS does not have: .headline is the body size, so E1 sits at the floor of the P0 band in the same type as the five bold section headers, and the freshness half of Q1 (E2) is 10 pt.",
-      "evidence": "Apple HIG Typography, macOS built-in text styles: Headline Bold 13 pt; Body Regular 13 pt; Footnote Regular 10 pt. STRUCTURE E1 scores 'position 2 + size 2 (.headline) + whitespace 1 = 5', but the real count is position 2 + weight 1 + whitespace 1 = 4. DESIGN §2.2 E1 is '.headline + symbol' and E2 is '.footnote .secondary'. Grouped-form section headers ('Jira site' … 'Updates', P4) also render as bold system text; the render that would confirm the squint and inversion checks does not exist.",
-      "fix": "Set E1 to .title3 (15 pt) or .title2 (17 pt) and E2 to .callout or .subheadline with monospaced digits. Recompute E1's points in STRUCTURE. Confirm the squint test on the first render.",
-      "effort": "S"
+      "severity": "S2",
+      "rule": "IA-05",
+      "section": "§3.1 precedence (state 4 'Not checked yet' above 5 to 8); §6 ConnectionGate (in memory); §2.4 list-load triggers",
+      "description": "The §3.1 order claims to mirror the issue window's but does not. 'Not checked yet' hides real failures, and the two windows show different states for the same connection.",
+      "evidence": "State 4 holds while nothing has succeeded since a change, or while 'values are present and nothing has succeeded with them', and it ranks above Rate limited (5) and Offline, Can't reach and 5xx (6/8). Example: change the Jira URL and press Check connection against an unreachable host. E1 still reads 'Not checked yet / Check the connection to use these settings', right after a check ran. The gate lives in memory, so every launch while offline shows 'Not checked yet' in Settings while the issue window, per the frozen order, shows a failed or stale state for unchanged settings. The frozen issue-window order has no place for a 429 at all. §2.4 never reloads the lists when a sync succeeds while Settings is open, so they keep saying 'Check the connection to load {noun}.' SS-05 covers none of these cases.",
+      "fix": "State 4 holds only until a check or sync has been tried with the changed values; after a failed attempt, show that failure's state (2a to 8). The persisted gate from F3 makes unchanged settings read as checked at launch. Put 429 into the shared order as a failure cause under (3) and (5) on both surfaces, and record the change for menu-bar-popover. Add 'a sync succeeds' to the §2.4 triggers. Add SS fixtures: changed site plus a check that is unreachable, 5xx or 429; and an offline launch with a cache and unchanged settings.",
+      "effort": "M"
     },
     {
       "id": "F5",
       "severity": "S3",
-      "rule": "HIER-05",
-      "description": "The fixed status block can't be built as specified: a Section inside a grouped Form scrolls with the Form, so built to the letter, E1 scrolls away.",
-      "evidence": "DESIGN §2.2 E1: 'First `Section` with no header, outside the scrolling body'. §2.1: 'the form scrolls under the fixed status block'. §6 SettingsView is a 'Form with .formStyle(.grouped)'. A grouped Form is its own scroll view, and all its Sections scroll with it.",
-      "fix": "Specify E1 to E3 as a view outside the Form, for example Form{…}.safeAreaInset(edge: .top) { StatusSection() } or a VStack with the Form below. Give its background and divider so the scrolled form does not show through.",
+      "rule": "IA-07",
+      "section": "§2.2 sketch (Sign-in result line); §3.1 'Inline' column",
+      "description": "The verdict of a check appears both in E1 and again in a result line next to Check connection. For an unreachable site it appears three times.",
+      "evidence": "E1 'Connected to acme.atlassian.net' and the Sign-in line 'Connected · 12:04'. Unreachable: E1 'Can't reach {site}', the result line 'Can't reach {site} · {time}', and the line under the site field 'JiraBar couldn't reach this address…'. Offline and 5xx repeat the same way.",
+      "fix": "The line beside Check connection shows only 'Checked {time}', or move the time into E2. E1 alone gives the verdict, and the line under the field alone gives the field fix.",
       "effort": "S"
     },
     {
       "id": "F6",
       "severity": "S3",
-      "rule": "ACT-17",
-      "description": "The Paste action's disabled rule depends on platform behaviour macOS lacks, so a click with no text on the clipboard does nothing and shows nothing.",
-      "evidence": "DESIGN Action A3 (STRUCTURE): 'with no text on the clipboard the system button is dimmed by the system'. §3.5 'Empty clipboard: the system dims Paste; the footnote stays'. Apple SwiftUI PasteButton documentation: 'A paste button automatically validates and invalidates based on changes to the pasteboard on iOS, but not on macOS.' §3.5 has no row for a click that delivers no string.",
-      "fix": "Remove the dimming claim. Add a §3.5 row 'No text on the clipboard' with the receipt \"There's no text on the clipboard. Copy a link or query from Jira, then click Paste. Nothing changed.\", announced like the other receipts.",
+      "rule": "CONT-03",
+      "section": "§2.2 E9 and E3; §3.1 E2 leads and Refreshing; §3.3; §4",
+      "description": "The words 'check', 'refresh' and 'update' are mixed up. The sync is called Refresh, 'Check every' and 'update'. 'Check' also names Check connection, Jira's save check and an E3 link that only moves focus.",
+      "evidence": "Section header 'Refresh', row 'Check every', E2 'Your changes apply at the next update', progress 'Updating…'. 'Check connection', 'Saved · checking with Jira…', 'Jira checks it…'. The E3 link 'Check site' only focuses the field.",
+      "fix": "Row 'Refresh every'. E2 'Your changes apply at the next refresh', progress 'Refreshing…' ('last updated' stays, per R4). Rename the E3 link to 'Edit site'.",
       "effort": "S"
     },
     {
       "id": "F7",
       "severity": "S3",
-      "rule": "STATE-03",
-      "description": "Any failure to load a saved filter on Server shows 'it may have been deleted', including offline, sign-in and server errors.",
-      "evidence": "DESIGN §3.2: 'A saved filter Jira cannot return (Cloud 400, or any failure on Server) shows ... \"Jira can't find this filter. It may have been deleted, or it's no longer shared with you.\"'. P25: Data Center documents only 200 and 401 for GET /filter/{id}, so a 401, an offline request or a 5xx would each claim the filter was deleted.",
-      "fix": "Use the deletion copy only for a Cloud 400 (and a Server 404 if fixtures show one). Send 401 and 403 to the §3.4 needs-sign-in copy, no network to the offline copy, and 5xx or timeout to 'Couldn't load saved filter {id} from {site}.' with Try again.",
+      "rule": "CONT-03",
+      "section": "§2.3 presets vs facets 8 and 9; §5 switch hints (owner names from OD-Q2 and OD-Q3)",
+      "description": "'Watching' and 'Reported by me' are each the name of a preset and of a switch, and the two give different sets of issues. Settings shows no count, so the difference only shows up after the next update.",
+      "evidence": "The 'Watching' preset writes 'resolution = Unresolved AND watcher = currentUser() …' (anyone's issues). The 'Watching' switch turned on from the default writes 'assignee = currentUser() AND resolution = Unresolved AND watcher = currentUser() …' (clause order from RT-12), which leaves only the developer's own issues. The owner declined a live count, so Settings never shows the difference. The labels are the owner's (OD-Q2, OD-Q3); the owner decides.",
+      "fix": "Keep the owner's names. While a switch is on and Assigned to is 'Me', show the footnote 'Only your issues. For every issue you watch, choose Watching in Start from.' (and the same for 'Reported by me'). Use the same text as the switch's VoiceOver hint.",
       "effort": "S"
     },
     {
       "id": "F8",
       "severity": "S3",
-      "rule": "HON-01",
-      "description": "The optional Server username footnote claims the username 'finds your issues'. It only marks which issues are yours for 'Needs you'; the query chooses the list.",
-      "evidence": "DESIGN §2.2 E5: \"Optional. JiraBar uses it to find your issues when your server doesn't say who is signed in.\" The frozen menu-bar-popover A17 and A23 use jiraServerUsername only to match assignee.name for 'Needs you', while the list comes from the JQL (currentUser()). The same artifact's account-not-confirmed copy (§3.1) correctly says 'so JiraBar can mark your issues'.",
-      "fix": "Change the footnote to \"Optional. JiraBar uses it to mark which issues are yours when your server doesn't say who is signed in.\"",
+      "rule": "ACT-18",
+      "section": "§2.6 'Advanced text committed'; §2.5 Advanced; §3.2 As written",
+      "description": "Committing text under Advanced replaces the whole query but gets no receipt and no 'Put back query'. It is the only way to replace a query that has neither.",
+      "evidence": "Only 'Start from', paste and 'Start over' add to ReplacementHistory. FRAME Flow facts Risk promises that a replacement 'applies with a receipt that names what it replaced, and Put back query stays until the window closes'. A query shown as written (an existing user's OR/NOT JQL) can be changed only under Advanced, so one wrong edit and Tab destroys the original. The commit does show 'Saved · checking with Jira…' and then Jira's answer, so the S2 condition (optimistic success on an irreversible action) is not met. What is missing is the undo affordance.",
+      "fix": "When committed Advanced text differs from the stored text, treat it as a replacement: push the old text, show 'Replaced your query:' with the full text, and offer 'Put back query'. Add RT-29.",
       "effort": "S"
     },
     {
       "id": "F9",
       "severity": "S3",
-      "rule": "HON-01",
-      "description": "Three Status choices rest on an undocumented Cloud spelling with no assumption carrying it: on Cloud, the 'To do' and 'In progress' values trace only to the Data Center reference.",
-      "evidence": "DESIGN §2.3 rows 'To do' and 'In progress' cite 'P24' for both instance types. P24 and the Cloud JQL fields page (support.atlassian.com, read 2026-12-22) have no status category entry; Cloud names only 'statusCategory = Done' under Resolution. A29 to A31 cover other spellings, but none covers this one, and §10 Limitations leaves it out.",
-      "fix": "Add an assumption ('Cloud accepts the Data Center status category names \"To Do\" and \"In Progress\"') with a Cloud fixture check in phase 1. List it in §10, and cite it beside P24 in §2.3.",
+      "rule": "COMP-12",
+      "section": "§2.2 E7.1; §3.4 saved-filter states; STRUCTURE A2 and A8 placement",
+      "description": "'Start from' is specified as a Picker, but its menu has to hold a 'Try again' action and disabled status items. A Picker can only select values.",
+      "evidence": "Apple: Picker is 'a control for selecting from a set of mutually exclusive values'. §3.4 puts 'Loading saved filters…' and the saved-filter failures, with 'Try again (A8)', in that menu. Choosing 'Try again' would become the Picker's selection.",
+      "fix": "Either build 'Start from' as a Menu styled like a pop-up (presets and filters as buttons, a checkmark on the one that matches, 'Try again' as a real action), or keep the Picker for selection only and show saved-filter load states with 'Try again' as an E7.5 row.",
       "effort": "S"
     },
     {
       "id": "F10",
       "severity": "S3",
       "rule": "STATE-04",
-      "description": "The paste reader treats ordinary prose as JQL, so a stray clipboard sentence replaces the query.",
-      "evidence": "DESIGN §2.5: 'Text that is not a link and contains a JQL operator (=, !=, ~, <, >, in, is, was, changed) | Read as JQL and replaces the query'. 'the build is in review' contains 'is' and 'in'. §6.2 tests only 'hello world' (PL-09), so a copied chat message would replace the query and then fail Jira's check, with Undo as the only way back.",
-      "fix": "Read text as JQL only when JQLClauses tokenizes at least one 'field operator value' condition with an identifier field. Otherwise return .notJiraText. Add PL tests for prose containing 'is', 'in' and 'was'.",
+      "section": "§2.2 E1 spec; §3.6 Extremes",
+      "description": "No rule covers long text in E1, the P0 line, which is 17 pt in a 500 pt window.",
+      "evidence": "§3.6 covers row buttons and E7.6 only. E1 includes {site}, which for Server is a full URL that can carry a path, and some E1 sentences are long before any site is added ('Connected, but JiraBar can't tell which issues are yours', 56 characters, so it wraps at .title2). The safeAreaBar's height, wrapping and truncation are not stated.",
+      "fix": "E1 wraps to at most two lines. {site} in E1 shows the host only, truncated in the middle, with the full URL as tooltip and accessibility value. Add a fixture with a 60-character host for each E1 state.",
       "effort": "S"
     },
     {
       "id": "F11",
       "severity": "S3",
-      "rule": "CONT-03",
-      "description": "A timeout is classified three ways in one window: an unreachable site, a server error, or a failed list.",
-      "evidence": "§3.1 'Site unreachable: DNS, connect, timeout'. §3.3 'Not checked: server error: 5xx or timeout' reads 'Jira couldn't check it right now ({code})', where a timeout has no code. §3.4 'Failed: 5xx or timeout'.",
-      "fix": "Give a timeout one classification in SyncFailure (unreachable, retryable) and use it in §3.1, §3.3 and §3.4. Remove '({code})' for non-HTTP failures.",
+      "rule": "STATE-04",
+      "section": "§3.3 Rejected; §3.6 Very long strings",
+      "description": "When Jira returns more than one message, only the first is shown; the rest are hover-only. §3.6 says the opposite.",
+      "evidence": "§3.3: the first message plus '(and {n} more)', 'with every message as the tooltip and accessibility value'. §3.6: 'Jira's messages … in E7.6 wrap and never truncate'. Brief R6 says no hover-only functions. The second message may name the clause that has to change.",
+      "fix": "Show every Jira message in E7.6, one per line, wrapping. Above five, show 'and {n} more' that expands in place.",
       "effort": "S"
     },
     {
       "id": "F12",
       "severity": "S3",
-      "rule": "CONT-03",
-      "description": "'Updated' means both 'JiraBar fetched' and 'the issue changed in Jira' in one window, which is the collision OD4 removed from the issue window.",
-      "evidence": "E2 'updated 2 min ago' (fetch time); section header 'Updates' (the refresh interval); facet 'Updated in the last 7 days'; preset 'Recently updated'; footnote 'Newest updated first.' (issue field). Frozen OD4: '\"Changed\" replaces the earlier \"Updated\", so it no longer collides with the fetch time \"Updated 2 min ago\"'.",
-      "fix": "Keep the owner's facet and preset names (OD-Q2, OD-Q3). Rename the builder-owned section header 'Updates' to 'Refresh', and phrase the fetch time as 'Last updated {age}' (R4) everywhere in E2.",
+      "rule": "HON-01",
+      "section": "§3.1 Capped row (inline under the limit); A14",
+      "description": "'Raise the limit to see more' is wrong when Jira returned fewer issues than the limit.",
+      "evidence": "Atlassian Cloud v3 search/jql maxResults: 'API may return fewer items per page where a large number of fields or properties are requested … It returns max 5000 issues.' JiraBar fetches one page (P1) with six fields and expand=transitions. A14 sets no upper bound and assumes 'Jira caps results server-side; the capped notice covers it', but the notice tells the person to raise a limit that is not the cause.",
+      "fix": "Show 'Raise the limit to see more' only when the number returned equals the limit. Otherwise: 'Jira sent {n} issues at a time. Narrow the filters to see the rest.' Add an SS fixture where fewer issues come back than the limit and isLast is false.",
       "effort": "S"
     },
     {
       "id": "F13",
       "severity": "S3",
-      "rule": "STATE-01",
-      "description": "The P0's state table has no precedence and is missing the refreshing, stale and rate-limited states. Most error rows don't say whether the data's age stays visible.",
-      "evidence": "§3.1 lists 16 states but no order for co-occurring ones (Capped with Account not confirmed; Query rejected while Offline). §6 ConnectionStatus orders only problems ('site → sign-in → query'). There is no row for a sync in flight when Settings opens, none for data past its freshness budget (frozen OD11), and none for 429. Jira Cloud rate limiting (developer.atlassian.com) answers '429 Too Many Requests' with Retry-After, and this window adds a project search 300 ms after each keystroke plus a save check per settled change. Error rows replace E2's line with remedy text ('Check the address, or your connection.'), so the 'updated {age}' that R1 and R5 rely on disappears.",
-      "fix": "Add a precedence column to §3.1, mirroring the issue window's order. Add rows 'Refreshing', 'Stale (past freshness budget)' and 'Rate limited' (honour Retry-After; lists and the save check wait, with 'Jira asked JiraBar to slow down. Trying again at {time}.'). State that 'Last updated {age}' stays on E2 in every state except Not set up.",
-      "effort": "M"
+      "rule": "HIER-02",
+      "section": "§2.2 E7.5 and E7.6 specs; STRUCTURE P4 list",
+      "description": "Text the person has to read and act on is set in the 10 pt footnote style that STRUCTURE reserves for P4 chrome.",
+      "evidence": "E7.5 is at footnote weight and E7.6 is set as .footnote lines (10 pt on macOS). STRUCTURE puts 'field footnotes' in P4. Yet E7.6 carries Q9's answer (Jira's rejection, naming the clause), and E7.5 carries the 'can't be shown as filters' statement existing users meet first. The full replaced query, which the person reads to decide on 'Put back query', is 10 pt monospaced.",
+      "fix": "Set E7.5 and E7.6 lead lines and JQL text at .callout (12 pt), with JQL as .callout.monospaced(). Keep the footnote style only for explanation lines.",
+      "effort": "S"
     },
     {
       "id": "F14",
-      "severity": "S3",
-      "rule": "IA-22",
-      "description": "The Issues section shows ten builder controls plus the limit and up to four footnote or receipt lines by default, beyond the 3 to 7 group size and the five-filter default.",
-      "evidence": "§2.2 Issues: Start from, Assigned to, Status, Projects, Issue types, Priority, Due, Watching, Reported by me, Updated in the last 7 days, footnote, receipt, limit, limit footnote, plus E7.5 rows when they apply. STRUCTURE argues the facets are form fields, but each one filters the issue set, and the arrival state is a person correcting a list.",
-      "fix": "Keep Start from, Assigned to, Status and Projects visible. Put Issue types, Priority, Due and the three switches under a 'More filters' disclosure that shows an active count ('More filters · 2 on') and opens expanded when any is set. This changes the presentation of the facets the owner chose in OD-Q2, so get the owner's confirmation first.",
-      "effort": "M"
+      "severity": "S4",
+      "rule": "STATE-01",
+      "section": "§3.4 No match and Empty rows; §2.4 Projects (Cloud)",
+      "description": "A Cloud project search that returns 404 on first load, with nothing typed, would show 'No projects match “”'.",
+      "evidence": "Atlassian searchProjects 404: 'Returned if no projects matching the search criteria are found.' §3.4 treats every Cloud 404 as No match.",
+      "fix": "A 404 with no query text maps to the Empty copy ('This account can't see any projects on {site}.').",
+      "effort": "S"
     },
     {
       "id": "F15",
-      "severity": "S3",
-      "rule": "IA-02",
-      "description": "The Query object is split across two sections, and each section's copy points at the other ('listed above', 'under Advanced').",
-      "evidence": "§2.2: the builder and its receipts are in 'Issues'; Paste, Edit in Jira and Advanced are in 'Jira search', below the limit. §3.5: 'kept and listed above'. §3.2 as written: 'edit it under Advanced', a field in another section. §2.6: a paste's effect appears in Issues while its receipt sits under the paste row. With the form scrolling (§2.1), cause and effect can be in different scroll positions.",
-      "fix": "Make 'Jira search' the last rows of the Issues section, after the facets and before the limit, so every way of changing the query and every receipt share one section. Alternatively, show the paste receipt in E7.6, where its effect appears.",
-      "effort": "M"
+      "severity": "S4",
+      "rule": "ACT-05",
+      "section": "§3.2 As written; §4 Buttons",
+      "description": "The 'Start over' label has no object, so a hint is needed to say what it replaces.",
+      "evidence": "The button replaces a hand-written query with My open issues. Its effect is explained only by a separate line and the VoiceOver hint.",
+      "fix": "Label it 'Use My open issues' and remove the line 'Start over replaces it with …'.",
+      "effort": "S"
     },
     {
       "id": "F16",
       "severity": "S4",
-      "rule": "COMP-17",
-      "description": "The sentence-style rows break the form's label column.",
-      "evidence": "§2.2: 'Show up to [ 10 ] issues' and 'Check every [ 5 minutes ⌃⌄ ]' start their control mid-line, while every other row has a leading label and a trailing control.",
-      "fix": "Use 'Issue limit' with a trailing field and 'issues' suffix, and 'Check every' with a trailing pop-up. Alternatively, keep the sentence form and right-align its control.",
+      "rule": "CONT-06",
+      "section": "§2.2 E10.3; §4 Footnotes",
+      "description": "The Advanced footnote says 'Leave it empty', but the field shows the default query's text, not an empty field.",
+      "evidence": "The field's value is DefaultQuery.effective(jql), so with the default it shows 'assignee = currentUser() AND resolution = Unresolved ORDER BY updated DESC'.",
+      "fix": "'Clear it to use “My open issues”.'",
       "effort": "S"
     },
     {
       "id": "F17",
       "severity": "S4",
-      "rule": "CONT-06",
-      "description": "The Edit in Jira footnote suggests Jira keeps search edits. Unsaved edits stay only in the browser.",
-      "evidence": "§2.2 E10.2 and §4: \"Changes you make there stay in Jira until you paste the link here.\"",
-      "fix": "\"JiraBar doesn't see changes you make there. To use them, copy the link and click Paste.\"",
-      "effort": "S"
-    },
-    {
-      "id": "F18",
-      "severity": "S4",
-      "rule": "ACT-05",
-      "description": "The receipt's 'Undo' has no object, so a keyboard or VoiceOver user tabbing to it hears only 'Undo, button'.",
-      "evidence": "§5 tab order includes '\"Undo\" when shown', and §3.3 and §3.5 put Undo in several receipt kinds. No accessibility label or hint is specified for it, and the spec calls the action 'Put back' elsewhere.",
-      "fix": "Give Undo the accessibility label 'Undo, put back previous query' (or the visible label 'Put back'), matching the after-undo receipt.",
+      "rule": "STATE-01",
+      "section": "§6 ConnectionGate; §6.2 AT-01 to AT-03",
+      "description": "The changes that reset the gate do not name the Cloud/Server picker or the Server sign-in type, and no test covers switching them.",
+      "evidence": "'false after any saved change to [site, account, secret]'. Switching Cloud to Server changes the effective host to a jiraHost that may be stale.",
+      "fix": "Define the gate as keyed by (instance type, effective host, account, auth type, secret digest). Add AT-05: switching the picker to Server with a stored host sends nothing until Check connection.",
       "effort": "S"
     }
   ],
-  "steelman": "Strongest rejected alternative: a short main pane (status block, site, sign-in, one row 'Issues: My open issues  [Change…]', limit, refresh), with the whole Query object in one second container: presets, facets, saved filters, paste, Edit in Jira, Advanced and every receipt, as a second 'Issues' toolbar pane (HIG endorses panes and an 'App Name Settings' title only for a single pane). Its best case: the main window stays well under one screen, so the P0 and the sign-in fix are always in view. Every way of changing the query and its receipts share one container, which removes the 'listed above' and 'under Advanced' cross-references (F15). The ten-control Issues block stops competing with the P0 for mass (F4, F14). Why the shipped structure still wins on this brief: one pane shows each facet's value as content at a glance (IA-23), and the arrival state 'the list shows the wrong issues' lands directly on editable rows beside the judgment that checks them. A sheet would nest the multi-select popover inside a modal (COMP-14). A toolbar pane would separate the query from the status block that judges it. It survives only partly: the alternative's one real win, a single home for the Query object, is still owed (F15).",
+  "steelman": "Strongest rejected alternative: a settings window with toolbar panes, 'Account' (status block, site, sign-in) and 'Issues' (Start from, nine facets, ways in from Jira, limit, interval). The case for it: setup and choosing issues are separate visits (first launch versus 'the list shows the wrong issues'). Each pane fits without scrolling even with all nine facets visible (OD-Q9). The sync-problem deep link could open the right pane, and the Issues pane would have room to make its receipts prominent. Why the shipped structure still wins: Q1's verdict covers site, sign-in and query together (query rejected is an action-needed state), and the facet lists cannot load before the connection is checked. Splitting would hide that dependency and force the P0 to be repeated on both panes or dropped from the Issues pane. A pinned safeAreaBar over one scrolling form keeps the P0 visible, and Apple names a single-pane window 'App Name Settings'. The verdict depends on a render showing the single form is not too deep at 1440x900, which is unverified.",
   "gate": {
     "decision": "REVISE",
-    "score": 101,
+    "score": 94,
     "maxScore": 140,
     "dimensions": {
       "D1": 3,
       "D2": 3,
       "D3": 3,
-      "D4": 3,
-      "D5": 2,
-      "D6": 3,
-      "D7": 3,
+      "D4": 2,
+      "D5": 3,
+      "D6": 2,
+      "D7": 2,
       "D8": 3,
       "D9": 3
     },
-    "reason": "101/140 is below 120. One S1 (F1) fails the gate on its own, and D5 is at 2. Two S2 findings, within the limit of 2. Twelve S3 findings, over the limit of 6. Floor dimensions D1, D2, D3, D7 and D8 are each at 3. D7 is scored from the specification only: all twelve accessibility gates (A11Y-01 to A11Y-12) are blocked, not passed, because no render, keyboard run or VoiceOver run exists. Ship needs F1 to F3 fixed, the S3 count at 6 or fewer, and a render with the gates checked."
+    "reason": "94/140 is in the 84 to 119 REVISE band. There are 2 S1 findings (A11Y-08 and STATE-03), each of which blocks shipping on its own. D4, D6 and D7 are at 2, and D7 is below its floor because A11Y-08 fails against the specification. 2 S2 and 9 S3 findings (S3 limit 6). It is not REDESIGN: S2 count is 2 (4 or fewer), and D1 and D2 are 3. Scope: specification only, so the visual, responsive, contrast and render-accessibility gates are blocked, not passed. D3, D8 and D9 are judged from the spec only."
   },
-  "fixList": ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "F13", "F14", "F15", "F16", "F17", "F18"],
+  "fixList": ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "F13", "F14", "F15", "F16", "F17"],
   "working": [
-    "Status first, honest by construction: 'Not checked yet' before any check, 'Saved' until Jira answers, never 'Connected' or 'Accepted' early (§1 freshness promise, §3.3)",
-    "'Check connection' with a text result and its time, replacing the icon-only Test",
-    "No Save button: values save as they change, closing loses nothing, and the existing Keychain bindings stay",
-    "Visual-only query choice with JQL never required (OD-Q1): presets, starred filters, nine facets, paste; raw JQL only under a collapsed Advanced",
-    "Pure Core read/write of the existing jql string with no new keys (OD-S1), and the RT-01 to RT-25 and PL-01 to PL-11 test matrix, including the 19,440-state round-trip property",
-    "Conditions the filters cannot show are kept verbatim and listed, never dropped (§3.2 'Also in your query')",
-    "Paste reads links locally, never fetches them, and refuses another site's link with 'Nothing changed' (§3.5, PL-06, PL-11)",
-    "Per-list state copy for loading, failed, offline, needs sign-in, empty and a choice Jira no longer has (§3.4)",
-    "Existing footnotes kept verbatim, and the Cloud/Server endpoint split kept explicit (§2.4)",
-    "Announcement and labelling spec in §5 (check results, save check outcome, receipts, list failures)"
+    "Pinned safeAreaBar status block (E1 to E3) with one verdict, a time, and fix links in blocking order",
+    "E2 shows a count or 'No issues match' only for the query the last sync ran (SyncState.syncedQuery, SS-01 to SS-04); otherwise 'Your changes apply at the next update'",
+    "'Saved' until Jira answers; 'Jira accepts this query.' only after a successful check; 'Not checked yet', never 'Connected', before any check",
+    "Cloud site and Jira URL fields save only on Return or focus loss (no debounce), and AT-01 to AT-03 as test cases",
+    "Replacement receipts name what was replaced, by name or in full and never cut, backed by ReplacementHistory and a 'Put back query' that survives later facet changes (RT-26, RT-27)",
+    "Pure Core/ reader and writer with byte-for-byte round trip, kept conditions and kept sort (RT-01 to RT-28, RT-13 property test); the defaults write \"\"",
+    "PastedSearch refuses prose and other sites' links and never fetches a link (PL-06, PL-11 to PL-16)",
+    "SyncFailure with one class per cause: a timeout is always 'can't reach', and {code} appears only for HTTP statuses",
+    "Keychain note states only P14 facts; list behaviour copy traces to P21 to P27",
+    "Every state has a symbol and a sentence; system controls only; no custom glass"
   ],
   "limitations": [
-    "Specification only: renderInspection, responsiveInspection and accessibilityInspection are blocked. A11Y-01 to A11Y-12 are blocked, not passed. Squint, inversion, contrast, target size, focus visibility and keyboard traversal are unverified.",
-    "Source lint is not applicable to a Markdown specification ('No supported source files found', packet evidence).",
-    "Jira API and JQL facts are checked against Atlassian documentation only (Cloud rate limiting and Cloud JQL fields read 2026-12-22; P21 to P27 taken from the frozen packet). No request was sent to a live Cloud or Server site.",
-    "macOS claims are checked against developer.apple.com (HIG Typography, HIG Settings, SwiftUI PasteButton). The grouped-form section-header style (F4) needs a render to confirm.",
-    "JOB-12: every product behaviour in the copy was traced to P1 to P27, R1 to R8, OD-Q1 to OD-Q8, OD-S1 or the frozen menu-bar-popover OD1 to OD12 and A17/A18/A23. Untraced or over-stated items are F1, F7, F8, F9 and F17, plus the false platform claim in F6.",
-    "FRAME.md and STRUCTURE.md were read only as embedded in the packet. Builder reasoning and the menu-bar-popover reviews were not read."
+    "Specification only: renderInspection, responsiveInspection and render accessibility are blocked. A11Y-01, 02, 03, 04, 05, 06, 07, 09, 11 and 12 are blocked, not passed. A11Y-08 fails against the spec (F1).",
+    "A11Y-06 lead (blocked): the trailing borderless buttons in footnote-size rows ('Put back query', 'Remove saved filter', 'Start over') and the small bordered 'Try again' may be smaller than 24 pt. Specify at least a 24 pt hit area.",
+    "A11Y-07 lead (blocked): no focus destination is specified when the focused control removes itself ('Start over', 'Remove saved filter', the last 'Put back query'). Specify that focus moves to 'Start from' or to the receipt.",
+    "A11Y-11 lead (blocked): E1 is h1, but the section header levels are not stated (should be h2).",
+    "IA-22 (nine facets visible) was not filed again. The owner decided it in OD-Q9 on the same evidence, and without a render there is no new evidence of harm. How deep the window scrolls at 1440x900 is unverified.",
+    "Jira facts checked against the Cloud v3 OpenAPI (searchProjects responses, search/jql maxResults, getFilter responses). Apple facts checked: PasteButton does not validate on macOS; safeAreaBar and scrollEdgeEffectStyle are macOS 26.0; Picker selects mutually exclusive values; NSPasteboard.AccessBehavior is macOS 15.4. A39 (Cloud statusCategory names) and A41 (Retry-After unit) were not checked independently; they stay assumptions with fixture checks.",
+    "Not opened, per the packet: REVIEW.r1.json, the stale REVIEW.json (deleted unread and replaced by this file), menu-bar-popover reviews, FRAME.md and STRUCTURE.md beyond the packet snapshots. §12's change record was not taken as evidence that any fix works."
   ],
   "reviewValidity": {
-    "sourceHash": "107539eb08a60b8e84d7720ad08057ff5fc598996b95d0e4e10bf90d4b4bfb9c",
-    "contractHash": "4e9e4062b3b1086905368308f72c1f8f0e021248ee32d8cbb3e807ac01bf5b1e",
-    "packetHash": "06174b0c452469a1422997b574777cf15dbfcd37a6d4df7b4119668afb883d22",
+    "sourceHash": "2061411690591d3e28a31d7b9340421b68ae7463ab83ab28a4bc4dc7d114f748",
+    "contractHash": "5ae5da7131866b364a0354626fa5a79781be6c5ac185967b4dafdf5806d9538e",
+    "packetHash": "9550ead42f9ec6602b9b034000a66da033e70d973d30481ee73d32ec389e9774",
     "stale": true,
     "staleSince": "2026-12-22",
-    "staleReason": "Revision 6 of DESIGN.md, FRAME.md, STRUCTURE.md and CONTRACT.md (plus PRODUCT.md P28 and a re-frozen REVIEW-PACKET.md) was written after this review to apply F1 to F13 and F15 to F18, and to record owner decisions OD-Q9 to OD-Q12 of 2026-12-22 (OD-Q9 declines F14). The source, contract and packet hashes above no longer match; this review does not grade revision 6. A fresh review from the re-frozen REVIEW-PACKET.md replaces it. REVIEW.r1.json is the byte copy of this review taken before this marker was added."
+    "staleReason": "Revision 7 of DESIGN.md, FRAME.md, STRUCTURE.md and CONTRACT.md (plus PRODUCT.md's shared visual language and a re-frozen REVIEW-PACKET.md) was written after this review to apply F1 to F17 (F3 in the form the owner decided, OD-Q14) and to record owner decisions OD-Q13, OD-Q14 and OD-V1 of 2026-12-22. The source, contract and packet hashes above no longer match; this review does not grade revision 7. A fresh review from the re-frozen REVIEW-PACKET.md replaces it. REVIEW.r2.json is the byte copy of this review taken before this marker was added."
   },
-  "reviewedAt": "2026-12-22T23:31:35Z"
+  "reviewedAt": "2026-12-22"
 }

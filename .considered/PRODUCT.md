@@ -59,7 +59,7 @@ These come from the owner's brief, not from the job record. Copy may state them 
 | R1 | A freshness promise: source, maximum age before misleading, and how the UI shows it; source-update time kept distinct from last successful fetch. | "freshness promise", "keep source-update time distinct from last successful fetch" |
 | R2 | A full state inventory: preview, unconfigured, empty, loading, fresh, stale, offline with cache, unavailable without cache, auth required. | "state inventory" |
 | R3 | Cached content renders first; the surface never blocks on the network. | "Render cached content first, never block on network" |
-| R4 | Explicit labels such as "Needs you" and "Last updated"; monospaced digits for counts and times. | "explicit labels", "monospaced digits" |
+| R4 | Explicit labels such as "Needs you" and "Last updated"; monospaced digits for counts and times. (The freshness label both surfaces use is "Updated {age}", owner decision 2026-12-22, Shared visual language below.) | "explicit labels", "monospaced digits" |
 | R5 | No false "all clear" when state cannot be verified. | "No false 'all clear'" |
 | R6 | Keyboard-reachable primary action, no hover-only functions, discoverable Settings, Help and Quit without a Dock icon. | macOS section of the brief |
 | R7 | Settings, history and long forms live in separate windows, not in the compact surface. | "settings/history/long forms in separate windows" |
@@ -81,10 +81,33 @@ Source: the owner-ranked main job in the handoff (hypothesis, `JOBS.md` J1). The
 
 ## Voice and boundaries
 
-**Register:** calm, factual, plain English, sentence case; states the next decision ("Sign in to sync", "Last updated 12 min ago").
+**Register:** calm, factual, plain English, sentence case; states the next decision ("Sign in to see your issues", "Updated 12 min ago"; revised 2026-12-22 to the shared terms below).
 **Never sounds or looks like:** an alarm, a notification centre, a dashboard of badges; a Jira web-app clone inside a popover.
 **Anti-references:** loud red badges for routine counts; nested cards with outlines; hover-only controls; a false "You're all caught up" when the last refresh failed; colour-only status.
 **Out of scope:** issue editing beyond workflow transitions, comments, creating issues in-app (stays a browser link), multi-account, widgets, Live Activities, history views, a daily report.
+
+## Shared visual language (owner decision, 2026-12-22)
+
+Source: owner, 2026-12-22, `elicited (owner)`, relayed by the coordinator: chosen for `menu-bar-popover` ("Things-style calm") and applied to `settings` (`settings/FRAME.md` OD-V1). It governs restraint on both surfaces; each surface keeps its native macOS controls and layout.
+
+| Rule | Statement |
+| --- | --- |
+| Calm | Quiet surfaces with one clear anchor per view. Generous whitespace instead of boxes, outlines or nested cards. |
+| Section headers | Sentence case: a bold title with an optional faint count. No all caps, no decorative icons. |
+| Rows | One line wherever possible. Secondary information in `.secondary`, and only where it adds meaning. |
+| Colour | Red only for errors and overdue. |
+| Materials | Native controls and system materials only. No custom glass, no opaque custom backgrounds, no Things branding. |
+
+Shared copy terms, one per concept on both surfaces:
+
+| Concept | Term | Not |
+| --- | --- | --- |
+| When the issues were last fetched | "Updated {age}" (" · updated {age}" after a lead) | "Last updated", "synced" |
+| The sync action and its progress | "Refresh", "Refreshing…" | "Update", "Updating…", "Refresh now", "sync" |
+| Asking Jira whether the settings work | "Check" ("Check connection", "Checked {time}") | "check" for a refresh or as an instruction to look at something |
+| Opening an issue in the browser | "Open in Jira" | "View in Jira" |
+
+R4's "Last updated" is an example of an explicit label; "Updated {age}" is the explicit label both surfaces use. Jira's own `updated` field keeps its owner names ("Updated in the last 7 days", "Recently updated").
 
 ## Constraints
 
