@@ -18,7 +18,9 @@ final class ReopenPanel: NSPanel {
         titlebarAppearsTransparent = true
         titleVisibility = .hidden
         isFloatingPanel = false
-        hidesOnDeactivate = true
+        // Set once the app is active (see `showAtTopTrailing`): a panel that hides on deactivate stays
+        // hidden when the app launched without activation, as at a command-line launch.
+        hidesOnDeactivate = false
         isReleasedWhenClosed = false
         for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
             standardWindowButton(button)?.isHidden = true
@@ -46,7 +48,7 @@ final class ReopenPanel: NSPanel {
     /// Top trailing corner of `NSScreen.main` (the screen with the keyboard focus), inset 8 pt from the
     /// top and trailing edges of its visible frame, which excludes the menu bar, Dock and camera housing.
     func showAtTopTrailing() {
-        if let visible = NSScreen.main?.visibleFrame {
+        if let visible = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame {
             let inset = DesignTokens.Layout.panelInset
             let origin = NSPoint(
                 x: visible.maxX - frame.width - inset,
@@ -54,6 +56,10 @@ final class ReopenPanel: NSPanel {
             )
             setFrameOrigin(origin)
         }
+        NSApp.activate()
         makeKeyAndOrderFront(nil)
+        // `orderFrontRegardless()` shows the panel even when the system has not yet made the app active.
+        orderFrontRegardless()
+        hidesOnDeactivate = NSApp.isActive
     }
 }
