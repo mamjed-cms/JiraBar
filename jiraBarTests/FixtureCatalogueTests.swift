@@ -15,7 +15,7 @@ struct FixtureCatalogueTests {
     }
 
     @Test func catalogueHasEveryNamedFixture() {
-        #expect(PreviewFixture.allCases.count == 70)
+        #expect(PreviewFixture.allCases.count == 75)
         #expect(Set(PreviewFixture.allCases.map(\.rawValue)).count == PreviewFixture.allCases.count)
     }
 
@@ -39,12 +39,12 @@ struct FixtureCatalogueTests {
     func acceptanceOverEveryFixture(fixture: PreviewFixture) {
         for (state, summary) in Self.renders(fixture) {
             if let snapshot = state.sync.snapshot, !snapshot.issues.isEmpty, summary.condition.precedenceLevel >= 3 {
-                let rail = summary.rail?.text ?? ""
-                let railHasAge = rail.contains("ago") || rail.contains("just now")
+                let line = summary.statusLine?.text ?? ""
+                let lineHasAge = line.contains("ago") || line.contains("just now")
                 let labelHasAge = summary.statusItem.accessibilityLabel.contains("ago")
-                #expect(railHasAge || labelHasAge, "\(fixture.rawValue): cached render without an age")
-                if summary.rail?.button != .progress, summary.rail?.button != RailButton.none, rail.hasPrefix("Moved") == false {
-                    #expect(railHasAge, "\(fixture.rawValue): rail line without an age: \(rail)")
+                #expect(lineHasAge || labelHasAge, "\(fixture.rawValue): cached render without an age")
+                if line.hasPrefix("Moved") == false {
+                    #expect(lineHasAge, "\(fixture.rawValue): status line without an age: \(line)")
                 }
             }
             if summary.statusItem.variant == .markAlone {
@@ -61,14 +61,17 @@ struct FixtureCatalogueTests {
     @Test(arguments: PreviewFixture.allCases)
     func everyStatementNamesOneDefaultButton(fixture: PreviewFixture) {
         for (_, summary) in Self.renders(fixture) {
-            guard case .statement(let statement) = summary.detail, !statement.buttons.isEmpty else { continue }
+            guard let statement = summary.statement, !statement.buttons.isEmpty else { continue }
             let prominent = statement.buttons.filter(\.isProminent)
-            #expect(prominent.count == 1, "\(fixture.rawValue): \(statement.title)")
-            #expect(summary.defaultCommand == prominent.first?.command)
+            #expect(prominent.count == 1, "\(fixture.rawValue): \(summary.anchor.text)")
+            if summary.selection == nil {
+                #expect(summary.defaultCommand == prominent.first?.command)
+            }
         }
     }
 
-    @Test(arguments: [PreviewFixture.offlineWithinBudget, .unreachableWithinBudget, .serverErrorWithinBudget, .unreadableWithinBudget])
+    @Test(arguments: [PreviewFixture.offlineWithinBudget, .unreachableWithinBudget, .serverErrorWithinBudget,
+                      .unreadableWithinBudget, .rateLimitedWithinBudget])
     func failureWithinBudgetBecomesDimOnceNowPassesTheBudget(fixture: PreviewFixture) {
         let scenario = fixture.scenario
         var state = scenario.launchState()
@@ -126,14 +129,46 @@ struct FixtureCatalogueTests {
     @Test func leftTheListMovesTheSelectionAndConfirmsInTheRail() {
         let summary = Self.renders(.moveSucceededLeftList)[0].summary
         #expect(summary.selection == .issue("WEB-57"))
-        #expect(summary.rail?.text == "Moved ABC-131. It's no longer in your list.")
+        #expect(summary.statusLine?.text == "Moved ABC-131. It's no longer in your list.")
     }
 
     @Test func stillListedMoveReSortsTheRow() {
         let summary = Self.renders(.moveSucceededStillListed)[0].summary
-        let section = summary.sections.first { $0.rows.contains { $0.key == "ABC-131" } }
+        let section = summary.sections.first { $0.rows.contains { $0.id == .issue("ABC-131") } }
         #expect(section?.title == "In Review")
-        #expect(summary.selectedIssue?.moveFootnote == "Moved to In Review")
+        #expect(summary.expandedIssue?.trailingWord == "Moved to In Review")
+    }
+
+    @Test("A move into a done-stage status expands its collapsed section and keeps the row selected and expanded")
+    func moveIntoDoneExpandsItsSection() {
+        let summary = Self.renders(.moveSucceededIntoDone)[0].summary
+        let done = summary.sections.first { $0.id == "status:Done" }
+        #expect(done?.isCollapsed == false)
+        #expect(done?.rows.contains { $0.id == .issue("ABC-131") } == true)
+        #expect(summary.selection == .issue("ABC-131"))
+        #expect(summary.selectionSectionID == "status:Done")
+        #expect(summary.expandedIssue?.trailingWord == "Moved to Done")
+    }
+
+    @Test func doneExpandedOpensWithItsTitleSelected() {
+        let summary = Self.renders(.doneExpanded)[0].summary
+        #expect(summary.selection == .section("status:Done"))
+        #expect(summary.expansion == nil)
+        #expect(summary.sections.first { $0.id == "status:Done" }?.isCollapsed == false)
+        #expect(summary.defaultCommand == .toggleSection("status:Done"))
+    }
+
+    @Test("Every fixture with issues lists a done-stage section, collapsed unless it says otherwise")
+    func everyFixtureWithIssuesHasACollapsedDoneSection() {
+        for fixture in PreviewFixture.allCases where fixture != .doneExpanded && fixture != .moveSucceededIntoDone {
+            let scenario = fixture.scenario
+            let summary = scenario.summary(for: scenario.launchState())
+            guard summary.showsList, scenario.findText.isEmpty, summary.condition != .loading else { continue }
+            let done = summary.sections.filter(\.isDoneStage)
+            #expect(!done.isEmpty, "\(fixture.rawValue): no done-stage section")
+            let allCollapsed = done.allSatisfy(\.isCollapsed)
+            #expect(allCollapsed, "\(fixture.rawValue): a done-stage section opened expanded")
+        }
     }
 
     @Test func contextMenuMoveSelectsItsRowFirst() throws {
@@ -142,16 +177,17 @@ struct FixtureCatalogueTests {
         #expect(scenario.summary(for: launch).selection == .issue("ABC-123"))
         let done = try #require(PreviewFixtureIssues.fromToDo.last)
         let request = FixtureMoveRequest(key: "OPS-88", transition: done)
-        #expect(scenario.summary(for: scenario.pending(request, in: launch)).selectedIssue?.statusText == "Moving to Done…")
+        #expect(scenario.summary(for: scenario.pending(request, in: launch)).expandedIssue?.statusText == "Moving to Done…")
         let moved = scenario.summary(for: scenario.applyMove(request, to: launch))
         #expect(moved.selection == .issue("OPS-88"))
-        #expect(moved.selectedIssue?.inlineMessage?.text == "Jira needs more details to move OPS-88 to Done. Open in Jira to finish.")
+        #expect(moved.expandedIssue?.inlineMessage?.text == "Jira needs more details to move OPS-88 to Done. Open in Jira to finish.")
     }
 
     @Test func moveSignInRejectedEscalatesTheStatusItem() {
         let summary = Self.renders(.moveSignInRejected)[0].summary
         #expect(summary.statusItem.variant == .needsAction)
-        #expect(summary.selectedIssue?.inlineMessage?.button?.title == "Open Settings")
+        #expect(summary.expandedIssue?.inlineMessage?.text == "Couldn't move ABC-123. Jira didn't accept your email and API token.")
+        #expect(summary.statusLine?.button == .openSettings(.credential))
     }
 
     // MARK: - Data safety

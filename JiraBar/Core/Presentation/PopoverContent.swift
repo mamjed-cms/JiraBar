@@ -3,14 +3,19 @@ import Foundation
 // The value types `PopoverSummary` resolves for the views. Foundation-only: symbols are SF Symbol
 // names, emphasis is an enum, and every string is final copy from `PopoverCopy`.
 
-/// A list row's identity: a listed issue, or the "Open {KEY} in Jira" row.
+/// A selectable stop in the list (§2.6 ↑↓): a listed issue, the "Open {KEY} in Jira" row, or a
+/// done-stage section title.
 enum RowID: Hashable, Sendable {
     case issue(String)
     case openKey(String)
+    /// A done-stage section title, by section id.
+    case section(String)
 
-    var key: String {
+    /// The issue key of an issue row or the key row; `nil` for a section title.
+    var issueKey: String? {
         switch self {
         case .issue(let key), .openKey(let key): key
+        case .section: nil
         }
     }
 }
@@ -21,6 +26,8 @@ enum PopoverCommand: Hashable, Sendable {
     /// "Try again": re-runs the identity probe and the search (⌘R).
     case tryAgain
     case refresh
+    /// Expand or collapse a done-stage section (§2.7.11).
+    case toggleSection(String)
 }
 
 struct CommandButton: Hashable, Sendable {
@@ -30,72 +37,41 @@ struct CommandButton: Hashable, Sendable {
     let isProminent: Bool
 }
 
-// MARK: - Sync rail
+// MARK: - Header (E3, C1, E10)
 
-enum RailEmphasis: Hashable, Sendable {
-    /// `.footnote` `.secondary`, no symbol.
+enum StatusLineEmphasis: Hashable, Sendable {
+    /// `.footnote` `.secondary`, one line, no symbol.
     case quiet
-    /// Leading symbol, `.primary` semibold.
+    /// Leading symbol, `.primary` semibold, up to 3 lines, with C1.
     case attention
 }
 
-enum RailButton: Hashable, Sendable {
-    /// Borderless `arrow.clockwise`, labelled "Refresh now".
-    case refreshIcon
-    /// The icon grows a "Refresh" label (attention states).
-    case refreshLabelled
-    case openSettings(SettingsFocus?)
-    /// Progress in C1's frame while a refresh runs.
-    case progress
+/// C1 at the trailing end of the status line.
+enum HeaderButton: Hashable, Sendable {
     case none
+    /// "Refresh" (stale, failed past budget, move refresh failed).
+    case refresh
+    /// The state's fix button, "Open Settings", focused on the field the state names.
+    case openSettings(SettingsFocus?)
+    /// A small `ProgressView` in C1's slot while a refresh runs.
+    case progress
 }
 
-struct RailContent: Hashable, Sendable {
+/// E3: one sync condition at a time (§3 precedence).
+struct StatusLine: Hashable, Sendable {
     var text: String
-    /// Query rejected: Jira's first error message, up to two lines.
+    /// Query rejected: Jira's first error message; rate limited: when JiraBar tries again.
     var detailText: String?
     var symbol: String?
-    var emphasis: RailEmphasis
-    var button: RailButton
+    var emphasis: StatusLineEmphasis
+    var button: HeaderButton
 }
 
-// MARK: - Detail
-
-struct IssueMetadata: Hashable, Sendable {
-    let key: String
-    let assignee: String
-    let typeName: String
-    let projectName: String
-}
-
-/// A move failure shown under the status line, with its remedy button when it has one.
-struct InlineMessage: Hashable, Sendable {
-    let text: String
-    let detailText: String?
-    let button: CommandButton?
-}
-
-struct IssueDetail: Hashable, Sendable {
-    var key: String
-    var summary: String
-    /// Only for an issue that needs you (reasons, strongest first, then the marker word); for any other
-    /// issue only the marker word, if any.
-    var reasonLine: String?
-    var reasonSymbol: String?
-    /// The overdue symbol is the only red in the window, always beside its text.
-    var reasonSymbolIsAlert: Bool
-    var stage: WorkflowStage
-    /// The status name, or "Moving to {status}…", or "Moved. Refresh to see its new status."
-    var statusText: String
-    var isMovePending: Bool
-    var transitions: [TransitionOption]
-    var moveEnabled: Bool
-    /// "Moved to {status}" for 4 s after a successful move.
-    var moveFootnote: String?
-    var inlineMessage: InlineMessage?
-    var factsLine: String
-    var metadata: IssueMetadata
-    var showsMoveButton: Bool { !transitions.isEmpty }
+/// E10: the verdict, the largest type in the window; a heading for VoiceOver (A11Y-11).
+struct AnchorContent: Hashable, Sendable {
+    var text: String
+    /// Loading without cache: a redacted placeholder bar, no shimmer.
+    var isPlaceholder: Bool = false
 }
 
 enum StatementKind: Hashable, Sendable {
@@ -110,13 +86,11 @@ enum StatementKind: Hashable, Sendable {
     case accountNotConfirmed
     case findNoMatch
     case findStillLoading
-    case unlistedKey
 }
 
-struct DetailStatement: Hashable, Sendable {
+/// The anchor's body and buttons, at the top of the list region (§2.2 order 4).
+struct StatementContent: Hashable, Sendable {
     var kind: StatementKind
-    /// The bold first line; the heading for VoiceOver.
-    var title: String
     var lines: [String]
     /// The prominent button first; it is the default (Return).
     var buttons: [CommandButton]
@@ -124,50 +98,48 @@ struct DetailStatement: Hashable, Sendable {
     var defaultButton: CommandButton? { buttons.first(where: \.isProminent) }
 }
 
-enum DetailContent: Hashable, Sendable {
-    case issue(IssueDetail)
-    case statement(DetailStatement)
-    /// Loading without cache: static redacted lines, no shimmer.
-    case placeholder
-}
+// MARK: - List (E4, E6, E8, E9)
 
-// MARK: - List
+/// The trailing item of a collapsed row: the due label (§4.4) or, in find results, the key (OD-V3).
+enum RowTrailing: Hashable, Sendable {
+    /// `isAlert`: overdue, in "Needs you", and not selected (§2.2 order 5, §8 Q13).
+    case due(text: String, isAlert: Bool)
+    case key(String)
+}
 
 struct ListRow: Hashable, Sendable, Identifiable {
     var id: RowID
     /// The summary, or "Open {KEY} in Jira".
     var title: String
-    var key: String
     /// `nil` for the "Open {KEY} in Jira" row.
     var stage: WorkflowStage?
-    /// Short form (§4.4), strongest reason only.
-    var reasonLabel: String?
-    /// Only in "Needs you"; elsewhere the reason is plain secondary text (F8).
-    var reasonSymbol: String?
-    var reasonSymbolIsAlert: Bool
+    /// `chevron.up.2` for a not-done issue at a top priority (§2.5).
+    var showsPriorityMark: Bool
     var marker: ChangeMarker?
+    var trailing: RowTrailing?
     var isMovePending: Bool
     var transitions: [TransitionOption]
+    /// Summary, key, the reason in words (or the due phrase), priority, status name, then the marker (§5).
     var accessibilityLabel: String
-    /// Every reason, detail form.
-    var accessibilityValue: String?
+
+    var issueKey: String? { id.issueKey }
 }
 
 struct ListSection: Hashable, Sendable, Identifiable {
     var id: String
     /// `nil` for the headerless "Open {KEY} in Jira" section.
     var title: String?
-    var count: String?
-    /// `nil` for "Needs you" (no stage symbol).
-    var stage: WorkflowStage?
+    var count: Int
     var isNeedsYou: Bool
+    /// Done-stage sections show the disclosure indicator and start collapsed (§2.7.11).
+    var isDoneStage: Bool
+    var isCollapsed: Bool
+    /// Empty while collapsed.
     var rows: [ListRow]
 
-    /// "Needs you · 2", "In Progress · 1", "Needs you · 2 of the first 10".
-    var headerText: String? {
-        guard let title else { return nil }
-        guard let count else { return title }
-        return "\(title) · \(count)"
+    /// "Needs you, 2 issues", "Done, 4 issues" (A11Y-05).
+    var accessibilityLabel: String {
+        "\(title ?? ""), \(PopoverCopy.issues(count))"
     }
 }
 
@@ -175,4 +147,55 @@ struct CappedNotice: Hashable, Sendable {
     let text: String
     let linkTitle: String
     let route: Route
+}
+
+// MARK: - The expanded row (E1, OD-V1)
+
+struct IssueMetadata: Hashable, Sendable {
+    let key: String
+    let assignee: String
+    let typeName: String
+    let projectName: String
+}
+
+/// A move failure in place of lines 2 and 3 (§3 "Move failed" rows), never adding a line.
+struct InlineMessage: Hashable, Sendable {
+    let text: String
+    /// Jira's first `errorMessages` line, when the body has one.
+    let detailText: String?
+}
+
+/// The four fixed lines under the selected issue (§2.2 order 5).
+struct ExpandedIssue: Hashable, Sendable {
+    var key: String
+    var summary: String
+    /// Line 1: the status name, "Moving to {status}…" or "Moved. Refresh to see its new status."
+    var statusText: String
+    var isMovePending: Bool
+    var transitions: [TransitionOption]
+    /// E7 shows only when Jira offers transitions and no move is pending or awaiting a refresh.
+    var showsMove: Bool
+    var moveEnabled: Bool
+    /// Line 1 trailing: "New", "Changed", or "Moved to {status}" for 4 s.
+    var trailingWord: String?
+    /// Line 2: the due phrase then the priority phrase.
+    var reasonLine: String
+    /// Line 3: "Changed in Jira {age}" or "Last change time not available".
+    var changedLine: String
+    /// Replaces lines 2 and 3 while a held move outcome applies.
+    var inlineMessage: InlineMessage?
+    var metadata: IssueMetadata
+}
+
+enum Expansion: Hashable, Sendable {
+    case issue(ExpandedIssue)
+    /// The "Open {KEY} in Jira" row, expanded: "This issue isn't among the issues shown here."
+    case unlistedKey(key: String, line: String)
+
+    var key: String {
+        switch self {
+        case .issue(let issue): issue.key
+        case .unlistedKey(let key, _): key
+        }
+    }
 }

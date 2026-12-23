@@ -86,7 +86,9 @@ enum FixtureSnapshot {
     }
 
     private static func render(_ fixture: PreviewFixture, appearance: NSAppearance?) async -> Data? {
-        let session = FixtureSession(options: FixtureLaunchOptions(fixture: fixture))
+        let backend = FixtureSession(options: FixtureLaunchOptions(fixture: fixture))
+        defer { withExtendedLifetime(backend) {} }
+        let session: PopoverSession = backend.session
         let size = session.windowWillOpen(visibleScreenHeight: visibleScreenHeight)
         let frame = NSRect(origin: .zero, size: size)
 
@@ -143,11 +145,11 @@ enum FixtureSnapshot {
             composite(content, in: NSRect(origin: .zero, size: size))
             for scrollView in scrollViews {
                 NSGraphicsContext.saveGraphicsState()
-                // Rows stop above the command rail's bar, which belongs to the parent pass.
+                // Rows stop below the header's bar (and above any bottom bar), which belong to the parent pass.
                 var visible = scrollView.convert(scrollView.bounds, to: view)
-                let bar = scrollView.contentInsets.bottom
-                visible.origin.y += bar
-                visible.size.height -= bar
+                let insets = scrollView.contentInsets
+                visible.origin.y += view.isFlipped ? insets.top : insets.bottom
+                visible.size.height -= insets.top + insets.bottom
                 NSBezierPath(rect: visible).addClip()
                 for row in descendants(of: scrollView) where String(describing: type(of: row)).hasSuffix("TableRowView") {
                     // An unselected row paints an opaque white fill offscreen where the window shows through

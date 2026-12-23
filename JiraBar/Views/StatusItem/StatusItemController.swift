@@ -3,8 +3,8 @@ import SwiftUI
 
 /// The window's keys (§2.6) as the controller hands them to its delegate.
 enum PopoverKey: Sendable {
-    case down, up, returnKey, right, escape
-    case refresh, settings, more, help, quit
+    case down, up, returnKey, right, left, space, escape
+    case find, refresh, settings, gear, help, quit
 }
 
 /// What the controller needs from the window's owner.
@@ -16,12 +16,16 @@ protocol StatusItemControllerDelegate: AnyObject {
     func windowWillOpen(visibleScreenHeight: Double) -> NSSize
     func windowDidOpen()
     func windowDidClose()
-    /// Returns `false` when the key was not used (Esc with an empty find field closes the window).
+    /// Returns `false` when the key was not used (Esc with find closed closes the window).
     func handle(_ key: PopoverKey) -> Bool
-    /// Whether → may open the Move menu: find text empty, or focus outside the find field.
+    /// Type-to-find (§2.7.10).
+    func handle(_ action: TypeToFindAction)
+    var findIsOpen: Bool { get }
+    /// `false` in the no-list states, where typing does nothing.
+    var findIsAvailable: Bool { get }
+    /// Whether → and ← may act: find text empty, or focus outside the find field.
     func currentFindText() -> String
-    /// The find field that holds focus on open, when the window shows one.
-    func findField() -> NSSearchField?
+    func findIsFocused() -> Bool
     func secondaryMenu() -> NSMenu
 }
 
@@ -40,6 +44,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
     private var isSwitching = false
     /// A transient popover closes on the mouse-down of a status item click; the mouse-up must not reopen it.
     private var popoverClosedAt: Date?
+    /// Cleared by a browser or window route: that destination takes activation (§2.1).
+    private var handsBackOnClose = true
 
     init(statusItem: NSStatusItem, delegate: StatusItemControllerDelegate) {
         self.statusItem = statusItem
@@ -177,8 +183,10 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
         didClose()
     }
 
-    /// Closes whichever window is shown; the hand-back follows in the close callbacks.
-    func closeWindow() {
+    /// Closes whichever window is shown; the hand-back follows in the close callbacks, except after a
+    /// browser or window route, whose destination takes activation (§2.1).
+    func closeWindow(handBack: Bool = true) {
+        handsBackOnClose = handBack
         if let popover, popover.isShown { popover.performClose(nil) }
         if let panel, panel.isVisible { panel.close() }
     }
@@ -216,18 +224,31 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
     }
 
     private func didOpen() {
+        handsBackOnClose = true
         installKeyMonitor()
         delegate?.windowDidOpen()
-        // The find field holds focus on open; the hosted view exists after this run loop turn.
+        // Focus lands in the list (§2.6); the hosted table exists after this run loop turn.
         Task { @MainActor [weak self] in
             await Task.yield()
-            self?.focusFindField()
+            self?.focusList()
         }
     }
 
-    func focusFindField() {
-        guard let window = windowShown, let field = delegate?.findField(), field.window === window else { return }
-        window.makeFirstResponder(field)
+    /// Makes the list's table first responder, so the selection shows in the accent colour and
+    /// VoiceOver starts on the selected row.
+    func focusList() {
+        guard let window = windowShown, let content = window.contentView else { return }
+        if let table = Self.firstTable(in: content) {
+            window.makeFirstResponder(table)
+        }
+    }
+
+    private static func firstTable(in view: NSView) -> NSTableView? {
+        if let table = view as? NSTableView { return table }
+        for subview in view.subviews {
+            if let table = firstTable(in: subview) { return table }
+        }
+        return nil
     }
 
     /// Runs once the last container closes: a close that only switches containers keeps the session.
@@ -235,11 +256,11 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
         guard !isSwitching, !isWindowShown else { return }
         removeKeyMonitor()
         delegate?.windowDidClose()
-        handBackActivation()
+        if handsBackOnClose { handBackActivation() } else { previousApp = nil }
+        handsBackOnClose = true
     }
 
-    /// Returns activation to the app that was frontmost before the window opened (A19). Fixture mode
-    /// sends no browser or window route, so the hand-back always applies.
+    /// Returns activation to the app that was frontmost before the window opened (A19).
     private func handBackActivation() {
         guard NSApp.isActive else { return }
         if let previousApp, !previousApp.isTerminated,
@@ -274,33 +295,54 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
     private func route(_ press: KeyPress) -> Bool {
         guard !isTrackingMenu, let delegate, let window = windowShown, press.windowNumber == window.windowNumber else { return false }
         let flags = press.flags
-        let characters = press.characters
+        let characters = press.charactersIgnoringModifiers
 
         if flags == [.command] {
             switch characters {
             case "r": return delegate.handle(.refresh)
             case ",": return delegate.handle(.settings)
+            case "f": return delegate.handle(.find)
             case "q": return delegate.handle(.quit)
             default: return false
             }
         }
         if flags == [.command, .shift] {
             switch characters {
-            case "m": return delegate.handle(.more)
+            case "m": return delegate.handle(.gear)
             case "?", "/": return delegate.handle(.help)
             default: return false
             }
         }
-        guard flags.isEmpty else { return false }
 
+        // Type-to-find runs before the list can see a printable key (§2.7.10, A24).
+        let action = TypeToFindRule.decide(
+            characters: press.characters,
+            charactersIgnoringModifiers: press.charactersIgnoringModifiers,
+            modifiers: press.modifiers,
+            isDelete: press.keyCode == 51,
+            findOpen: delegate.findIsOpen,
+            fieldFocused: delegate.findIsFocused(),
+            menuTracking: isTrackingMenu,
+            hasList: delegate.findIsAvailable
+        )
+        if action != .pass {
+            delegate.handle(action)
+            return true
+        }
+
+        guard flags.isEmpty else { return false }
+        let editingWithText = delegate.findIsFocused() && !delegate.currentFindText().isEmpty
         switch press.keyCode {
         case 125: return delegate.handle(.down)
         case 126: return delegate.handle(.up)
         case 36, 76: return delegate.handle(.returnKey)
         case 124:
-            // In a find field with text, → moves the insertion point.
-            if isEditingFind(in: window), !delegate.currentFindText().isEmpty { return false }
-            return delegate.handle(.right)
+            // In a find field with text, → and ← move the insertion point.
+            return editingWithText ? false : delegate.handle(.right)
+        case 123:
+            return editingWithText ? false : delegate.handle(.left)
+        case 49:
+            return delegate.findIsFocused() ? false : delegate.handle(.space)
         case 53:
             if !delegate.handle(.escape) { closeWindow() }
             return true
@@ -308,24 +350,30 @@ final class StatusItemController: NSObject, NSPopoverDelegate, NSWindowDelegate 
             return false
         }
     }
-
-    private func isEditingFind(in window: NSWindow) -> Bool {
-        guard let editor = window.firstResponder as? NSText, let field = delegate?.findField() else { return false }
-        return editor.delegate === field
-    }
 }
 
 /// The parts of a key-down event the window routes on, as Sendable values.
 private struct KeyPress: Sendable {
     let keyCode: UInt16
     let flags: NSEvent.ModifierFlags
+    let modifiers: KeyModifiers
+    /// What the key types, for type-to-find.
     let characters: String
+    /// Lowercased, for key equivalents.
+    let charactersIgnoringModifiers: String
     let windowNumber: Int
 
     init(_ event: NSEvent) {
         keyCode = event.keyCode
         flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
-        characters = event.charactersIgnoringModifiers?.lowercased() ?? ""
+        var modifiers: KeyModifiers = []
+        if flags.contains(.shift) { modifiers.insert(.shift) }
+        if flags.contains(.control) { modifiers.insert(.control) }
+        if flags.contains(.option) { modifiers.insert(.option) }
+        if flags.contains(.command) { modifiers.insert(.command) }
+        self.modifiers = modifiers
+        characters = event.characters ?? ""
+        charactersIgnoringModifiers = event.charactersIgnoringModifiers?.lowercased() ?? ""
         windowNumber = event.windowNumber
     }
 }

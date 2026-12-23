@@ -5,7 +5,7 @@ import SwiftUI
 struct MenuAnchorView: NSViewRepresentable {
     enum Slot {
         case move
-        case more
+        case gear
     }
 
     let slot: Slot
@@ -24,7 +24,7 @@ struct MenuAnchorView: NSViewRepresentable {
     private func register(_ view: NSView) {
         switch slot {
         case .move: anchors.move = view
-        case .more: anchors.more = view
+        case .gear: anchors.gear = view
         }
     }
 }

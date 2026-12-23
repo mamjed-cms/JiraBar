@@ -34,6 +34,8 @@ enum TestPopover {
         site: String = "acme.atlassian.net",
         selection: RowID? = nil,
         findText: String = "",
+        isFindOpen: Bool = false,
+        expandedSections: Set<String> = [],
         markers: [String: ChangeMarker] = [:],
         moves: [String: MoveOutcome] = [:],
         now: Date = TestPopover.now
@@ -49,7 +51,8 @@ enum TestPopover {
                 configuration: configuration
             ),
             authKind: authKind, site: site, refreshMinutes: 5, now: now, calendar: calendar, locale: locale,
-            markers: markers, moves: moves, selection: selection, findText: findText
+            markers: markers, moves: moves, selection: selection, findText: findText,
+            isFindOpen: isFindOpen, expandedSections: expandedSections
         )
     }
 
@@ -66,6 +69,8 @@ enum TestPopover {
         authKind: JiraAuthKind = .cloudToken,
         selection: RowID? = nil,
         findText: String = "",
+        isFindOpen: Bool = false,
+        expandedSections: Set<String> = [],
         markers: [String: ChangeMarker] = [:],
         moves: [String: MoveOutcome] = [:],
         now: Date = TestPopover.now
@@ -73,7 +78,8 @@ enum TestPopover {
         PopoverSummary.make(input(
             issues, fetchedMinutesAgo: fetchedMinutesAgo, capped: capped, total: total, failure: failure,
             standing: standing, identity: identity, configuration: configuration, refreshing: refreshing,
-            authKind: authKind, selection: selection, findText: findText, markers: markers, moves: moves, now: now
+            authKind: authKind, selection: selection, findText: findText, isFindOpen: isFindOpen,
+            expandedSections: expandedSections, markers: markers, moves: moves, now: now
         ))
     }
 

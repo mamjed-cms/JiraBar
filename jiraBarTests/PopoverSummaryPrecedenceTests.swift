@@ -19,8 +19,8 @@ struct PopoverSummaryPrecedenceTests {
         #expect(summary.condition == .failedWithinBudget(failure, fetchedAt: TestPopover.minutesAgo(3)))
         #expect(summary.statusItem.isDimmed == false)
         #expect(summary.statusItem.title == "2")
-        #expect(summary.rail?.emphasis == .quiet)
-        #expect(summary.rail?.symbol == nil)
+        #expect(summary.statusLine?.emphasis == .quiet)
+        #expect(summary.statusLine?.symbol == nil)
     }
 
     @Test func staleIsLevelFourAndDimmedWithTheCountKept() {
@@ -28,16 +28,16 @@ struct PopoverSummaryPrecedenceTests {
         #expect(summary.condition == .stale(fetchedAt: TestPopover.minutesAgo(25)))
         #expect(summary.statusItem.isDimmed)
         #expect(summary.statusItem.title == "2")
-        #expect(summary.rail?.symbol == PopoverSymbols.stale)
-        #expect(summary.rail?.button == .refreshLabelled)
+        #expect(summary.statusLine?.symbol == PopoverSymbols.stale)
+        #expect(summary.statusLine?.button == .refresh)
     }
 
     @Test func failurePastBudgetIsLevelThreeAndDimmed() {
         let summary = TestPopover.summary(issues, fetchedMinutesAgo: 25, failure: .offline)
         #expect(summary.condition.precedenceLevel == 3)
         #expect(summary.statusItem.isDimmed)
-        #expect(summary.rail?.symbol == PopoverSymbols.offline)
-        #expect(summary.rail?.emphasis == .attention)
+        #expect(summary.statusLine?.symbol == PopoverSymbols.offline)
+        #expect(summary.statusLine?.emphasis == .attention)
     }
 
     @Test func unconfiguredIsLevelTwoWithExclamation() {
@@ -45,9 +45,9 @@ struct PopoverSummaryPrecedenceTests {
         #expect(summary.condition == .unconfigured([.site, .credential]))
         #expect(summary.statusItem.showsExclamation)
         #expect(summary.statusItem.isDimmed == false)
-        #expect(summary.rail == nil)
+        #expect(summary.statusLine == nil)
         #expect(summary.showsList == false)
-        #expect(summary.showsFind == false)
+        #expect(summary.findAvailable == false)
     }
 
     @Test(arguments: [
@@ -62,7 +62,7 @@ struct PopoverSummaryPrecedenceTests {
         #expect(summary.statusItem.showsExclamation)
         #expect(summary.statusItem.title == nil)
         #expect(summary.statusItem.isDimmed == false)
-        #expect(summary.rail?.emphasis == .attention)
+        #expect(summary.statusLine?.emphasis == .attention)
     }
 
     @Test func actionNeededOrderInsideLevelOne() {
@@ -78,14 +78,14 @@ struct PopoverSummaryPrecedenceTests {
         let summary = TestPopover.summary(issues, fetchedMinutesAgo: 40, failure: .signInRejected(.unauthorized))
         #expect(summary.condition == .signInRejected(.unauthorized))
         #expect(summary.statusItem.variant == .needsAction)
-        #expect(summary.rail?.button == .openSettings(.credential))
+        #expect(summary.statusLine?.button == .openSettings(.credential))
     }
 
     @Test func offlineWithinBudgetWithQueryRejected() {
         let summary = TestPopover.summary(issues, failure: .offline, standing: .queryRejected(message: "Field 'sprint' does not exist."))
         #expect(summary.condition == .queryRejected(message: "Field 'sprint' does not exist."))
         #expect(summary.statusItem.variant == .needsAction)
-        #expect(summary.rail?.detailText == "Field 'sprint' does not exist.")
+        #expect(summary.statusLine?.detailText == "Field 'sprint' does not exist.")
     }
 
     @Test func offlineWithinThenPastBudgetForOneSnapshot() {
@@ -100,7 +100,7 @@ struct PopoverSummaryPrecedenceTests {
 
     @Test func serverErrorWithinBudget() {
         let summary = TestPopover.summary(issues, failure: .server(code: 503))
-        #expect(summary.rail?.text == "Jira returned an error (503) · updated 3 min. ago")
+        #expect(summary.statusLine?.text == "Jira had a problem (503) · updated 3 min. ago")
         #expect(summary.statusItem.variant == .count)
     }
 
@@ -117,7 +117,10 @@ struct PopoverSummaryPrecedenceTests {
         #expect(summary.condition.precedenceLevel == 5)
         #expect(summary.statusItem.title == "2+")
         #expect(summary.statusItem.isDimmed == false)
-        #expect(summary.sections.first?.headerText == "Needs you · 2 of the first 5")
+        // The "Needs you" title carries its count only; the anchor and the status line say capped.
+        #expect(summary.sections.first?.title == "Needs you")
+        #expect(summary.sections.first?.count == 2)
+        #expect(summary.anchor.text == "At least 2 need you")
     }
 
     @Test func identityCheckingWithStale() {
@@ -141,25 +144,26 @@ struct PopoverSummaryPrecedenceTests {
     @Test(arguments: [nil, SyncFailure.offline, .signInRejected(.unauthorized)])
     func refreshingAddsProgressToAnyCondition(failure: SyncFailure?) {
         let summary = TestPopover.summary(issues, failure: failure, refreshing: true)
-        #expect(summary.rail?.button == .progress)
+        #expect(summary.statusLine?.button == .progress)
     }
 
-    @Test func refreshingFreshReadsUpdating() {
-        #expect(TestPopover.summary(issues, refreshing: true).rail?.text == "Updating…")
+    @Test("Refreshing keeps the fresh line; progress shows in C1's slot (no Updating… text)")
+    func refreshingFreshKeepsItsLine() {
+        #expect(TestPopover.summary(issues, refreshing: true).statusLine?.text == "Updated 3 min. ago")
     }
 
     @Test func leftTheListNoticeReplacesOnlyLevelsFiveAndSix() {
         let moves: [String: MoveOutcome] = ["GONE-1": .succeeded(reportedStatus: "Done", stillListed: false)]
-        #expect(TestPopover.summary(issues, moves: moves).rail?.text == "Moved GONE-1. It's no longer in your list.")
-        #expect(TestPopover.summary(issues, failure: .offline, moves: moves).rail?.text == "Moved GONE-1. It's no longer in your list.")
-        #expect(TestPopover.summary(issues, fetchedMinutesAgo: 30, moves: moves).rail?.text == "Last updated 30 min. ago")
+        #expect(TestPopover.summary(issues, moves: moves).statusLine?.text == "Moved GONE-1. It's no longer in your list.")
+        #expect(TestPopover.summary(issues, failure: .offline, moves: moves).statusLine?.text == "Moved GONE-1. It's no longer in your list.")
+        #expect(TestPopover.summary(issues, fetchedMinutesAgo: 30, moves: moves).statusLine?.text == "Updated 30 min. ago")
     }
 
     @Test func movedRefreshFailedReplacesTheFailedWithinBudgetLine() {
         let moves: [String: MoveOutcome] = ["ABC-123": .succeededRefreshFailed]
         let summary = TestPopover.summary(issues, failure: .hostUnreachable, moves: moves)
-        #expect(summary.rail?.text == "Moved ABC-123 · couldn't refresh")
-        #expect(summary.rail?.button == .refreshLabelled)
+        #expect(summary.statusLine?.text == "Moved ABC-123 · couldn't refresh")
+        #expect(summary.statusLine?.button == .refresh)
     }
 
     // MARK: - Without cache
@@ -169,9 +173,9 @@ struct PopoverSummaryPrecedenceTests {
         #expect(summary.condition == .loading)
         #expect(summary.statusItem.isDimmed)
         #expect(summary.statusItem.title == nil)
-        #expect(summary.detail == .placeholder)
+        #expect(summary.anchor.isPlaceholder)
         #expect(summary.placeholderRowCount == 3)
-        #expect(summary.showsFind)
+        #expect(summary.findAvailable)
     }
 
     @Test(arguments: [SyncFailure.offline, .hostUnreachable, .server(code: 502), .unreadable])
@@ -180,7 +184,7 @@ struct PopoverSummaryPrecedenceTests {
         #expect(summary.condition == .unavailable(failure))
         #expect(summary.statusItem.isDimmed)
         #expect(summary.statusItem.title == nil)
-        #expect(summary.rail == nil)
+        #expect(summary.statusLine == nil)
         #expect(summary.showsList == false)
     }
 
@@ -188,7 +192,7 @@ struct PopoverSummaryPrecedenceTests {
     func unavailableWithoutCacheForAnActionShowsExclamation(failure: SyncFailure) {
         let summary = TestPopover.summary(nil, failure: failure)
         #expect(summary.statusItem.variant == .needsAction)
-        #expect(summary.rail == nil)
+        #expect(summary.statusLine == nil)
         #expect(summary.showsList == false)
     }
 
@@ -202,18 +206,19 @@ struct PopoverSummaryPrecedenceTests {
             TestPopover.summary(issues, identity: .checking(failures: 0)),
             TestPopover.summary(issues, identity: .notConfirmed(.serverDoesNotReport), authKind: .serverToken),
             TestPopover.summary(issues, findText: "zebra"),
-            TestPopover.summary(issues, selection: .openKey("ABC-140"), findText: "ABC-140"),
             TestPopover.summary(TestPopover.allClear),
         ]
         for summary in summaries {
-            guard case .statement(let statement) = summary.detail else {
+            guard let statement = summary.statement else {
                 Testing.Issue.record("Expected a statement for \(summary.condition)")
                 continue
             }
+            let title = summary.anchor.text
             let prominentCount = statement.buttons.count(where: \.isProminent)
-            #expect(prominentCount <= 1, "\(statement.title) has more than one prominent button")
+            #expect(prominentCount <= 1, "\(title) has more than one prominent button")
             if !statement.buttons.isEmpty {
-                #expect(statement.buttons.first?.isProminent == true, "\(statement.title) does not lead with its default")
+                #expect(statement.buttons.first?.isProminent == true, "\(title) does not lead with its default")
+                #expect(summary.selection == nil)
                 #expect(summary.defaultCommand == statement.defaultButton?.command)
             }
         }
@@ -227,7 +232,7 @@ struct PopoverSummaryPrecedenceTests {
     @Test func defaultSelectionIsTheFirstNeedsYouIssue() {
         let summary = TestPopover.summary(issues)
         #expect(summary.selection == .issue("ABC-123"))
-        #expect(summary.selectedIssue?.key == "ABC-123")
+        #expect(summary.expandedIssue?.key == "ABC-123")
     }
 
     @Test func allClearHasNoSelectionAndNoDefault() {

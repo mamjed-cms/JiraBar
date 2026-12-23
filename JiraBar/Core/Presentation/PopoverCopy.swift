@@ -1,9 +1,12 @@
 import Foundation
 
-/// Every string of DESIGN §4, in one place. Sentence case; `{age}` uses the system's relative wording.
+/// Every string of DESIGN §4, in one place, with the shared terms of the settings surface's
+/// cross-surface notes: "Updated {age}", "Refreshing…", "Refresh", "Jira had a problem ({code})",
+/// the rate-limited cause, and no "check" as an instruction. Sentence case; `{age}` uses the system's
+/// relative wording.
 ///
-/// Strings are plain English for phase 1; moving them to a String Catalog with plural variants (§4)
-/// is mechanical because nothing else in the window builds user-facing text.
+/// Strings are plain English; moving them to a String Catalog with plural variants (§4) is mechanical
+/// because nothing else in the window builds user-facing text.
 enum PopoverCopy {
     // MARK: - Shared formatting
 
@@ -27,6 +30,11 @@ enum PopoverCopy {
         ).format(now)
     }
 
+    /// A clock time such as "9:31 AM", for the rate-limited retry.
+    static func clockTime(_ date: Date, locale: Locale, calendar: Calendar) -> String {
+        date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: calendar.timeZone))
+    }
+
     static func issues(_ count: Int) -> String {
         count == 1 ? "1 issue" : "\(count) issues"
     }
@@ -48,17 +56,17 @@ enum PopoverCopy {
         }
     }
 
-    // MARK: - Buttons and chrome
+    // MARK: - Buttons, menus and chrome
 
     static let openInJira = "Open in Jira"
     static let openSettings = "Open Settings"
     static let tryAgain = "Try again"
     static let refresh = "Refresh"
-    static let refreshNow = "Refresh now"
-    static let settings = "Settings"
-    static let settingsHelp = "Settings (⌘,)"
-    static let more = "More"
-    static let moreHelp = "More (⇧⌘M)"
+    /// The progress in C1's slot (shared term, cross-surface note 2).
+    static let refreshing = "Refreshing…"
+    static let gear = "Settings and more"
+    static let gearHelp = "Settings and more (⇧⌘M)"
+    static let find = "Find"
     static let moveButton = "Move to…"
     static let moveHelp = "Move to… (→)"
     static let moveSubmenu = "Move to"
@@ -73,34 +81,39 @@ enum PopoverCopy {
     static let windowTitle = "JiraBar"
     static let needsYou = "Needs you"
     static let unassigned = "Unassigned"
+    static let collapsed = "collapsed"
+    static let expanded = "expanded"
     static let loadingRowPlaceholder = "Loading issue summary placeholder"
+    static let anchorPlaceholder = "Loading what needs you"
 
     static func openKeyRow(_ key: String) -> String { "Open \(key) in Jira" }
+
+    static func moveTo(_ transition: TransitionOption) -> String {
+        "Move to \(transition.targetStatus ?? transition.name)"
+    }
 
     #if DEBUG
     static func fixtureLabel(_ name: String) -> String { "Fixture · \(name)" }
     #endif
 
-    // MARK: - Sync rail (§4.2)
+    // MARK: - Status line (§4.2)
 
-    static func railUpdated(age: String, cappedShown: Int?) -> String {
+    static func statusUpdated(age: String, cappedShown: Int?) -> String {
         if let cappedShown { return "Updated \(age) · first \(cappedShown) shown" }
         return "Updated \(age)"
     }
 
-    static let railUpdating = "Updating…"
-
-    static func railLoading(site: String) -> String { "Loading issues from \(site)…" }
+    static func statusLoading(site: String) -> String { "Loading issues from \(site)…" }
 
     /// The cause at the start of a failure line.
     static func failureCause(_ failure: SyncFailure, site: String) -> String {
         switch failure {
         case .offline: "Offline"
         case .hostUnreachable: "Can't reach \(site)"
-        case .server(let code): "Jira returned an error (\(code))"
+        case .server(let code): "Jira had a problem (\(code))"
         case .unreadable: "Jira sent a response JiraBar couldn't read"
         case .rateLimited: "Jira asked JiraBar to slow down"
-        case .signInRejected, .queryRejected, .invalidConfiguration: "Jira returned an error"
+        case .signInRejected, .queryRejected, .invalidConfiguration: "Jira had a problem"
         }
     }
 
@@ -113,30 +126,41 @@ enum PopoverCopy {
         }
     }
 
-    static func railFailedWithinBudget(_ failure: SyncFailure, site: String, age: String) -> String {
+    /// The same words inside and past the budget; the attention variant's symbol, weight and Refresh
+    /// button mark data past its budget (cross-surface note 1).
+    static func statusFailed(_ failure: SyncFailure, site: String, age: String) -> String {
         "\(failureCause(failure, site: site)) · updated \(age)"
     }
 
-    static func railFailedPastBudget(_ failure: SyncFailure, site: String, age: String) -> String {
-        "\(failureCause(failure, site: site)) · last updated \(age)"
+    static func statusStale(age: String) -> String { "Updated \(age)" }
+
+    static func retryAt(_ date: Date, locale: Locale, calendar: Calendar) -> String {
+        "Trying again at \(clockTime(date, locale: locale, calendar: calendar))."
     }
 
-    static func railStale(age: String) -> String { "Last updated \(age)" }
-
-    static func railSignInRejected(_ rejection: SignInRejection, kind: JiraAuthKind) -> String {
+    static func statusSignInRejected(_ rejection: SignInRejection, kind: JiraAuthKind) -> String {
         rejection == .refused ? "Jira refused access." : "Jira didn't accept your \(credential(kind))."
     }
 
-    static let railQueryRejected = "Jira couldn't run your query."
-    static let railInvalidSite = "The Jira site address isn't valid."
-    static let railAccountNotConfirmed = "JiraBar couldn't confirm your Jira account."
+    static let statusQueryRejected = "Jira couldn't run your query."
+    static let statusInvalidSite = "The Jira site address isn't valid."
+    static let statusAccountNotConfirmed = "JiraBar couldn't confirm your Jira account."
 
-    static func railMovedLeftList(_ key: String) -> String { "Moved \(key). It's no longer in your list." }
-    static func railMovedRefreshFailed(_ key: String) -> String { "Moved \(key) · couldn't refresh" }
+    static func statusMovedLeftList(_ key: String) -> String { "Moved \(key). It's no longer in your list." }
+    static func statusMovedRefreshFailed(_ key: String) -> String { "Moved \(key) · couldn't refresh" }
 
-    // MARK: - Reasons, markers and facts (§4.3, §4.4)
+    // MARK: - Anchor (E10, §4.3)
 
-    /// Detail form: "Overdue by 1 day", "Due today", "Highest priority".
+    /// "1 needs you", "2 need you", "At least 2 need you", "2 needed you when last updated".
+    static func needYouAnchor(_ count: Int, lowerBound: Bool, pastTense: Bool) -> String {
+        let prefix = lowerBound ? "At least " : ""
+        if pastTense { return "\(prefix)\(count) needed you when last updated" }
+        return count == 1 ? "\(prefix)1 needs you" : "\(prefix)\(count) need you"
+    }
+
+    // MARK: - Reasons, markers and the expanded row (§4.3, §4.4)
+
+    /// "Overdue by 1 day", "Due today", "Highest priority".
     static func reason(_ reason: NeedsYouReason) -> String {
         switch reason {
         case .overdue(let days): days == 1 ? "Overdue by 1 day" : "Overdue by \(days) days"
@@ -147,17 +171,6 @@ enum PopoverCopy {
         }
     }
 
-    /// Row form: "Overdue", "Today", "Tomorrow", "In 2 days", the priority name.
-    static func rowReason(_ reason: NeedsYouReason) -> String {
-        switch reason {
-        case .overdue: "Overdue"
-        case .dueToday: "Today"
-        case .dueTomorrow: "Tomorrow"
-        case .dueInTwoDays: "In 2 days"
-        case .topPriority(let name): name
-        }
-    }
-
     static func marker(_ marker: ChangeMarker) -> String {
         switch marker {
         case .new: "New"
@@ -165,17 +178,11 @@ enum PopoverCopy {
         }
     }
 
-    static func due(_ day: JiraDay?, locale: Locale, calendar: Calendar) -> String {
-        guard let day, let date = day.noon(in: calendar) else { return "No due date" }
-        let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
-            .weekday(.abbreviated).day().month(.abbreviated)
-        return "Due \(date.formatted(style))"
-    }
-
+    /// Line 2's priority phrase: "Highest priority", "{name} priority, not ranked by JiraBar", "No priority".
     static func priority(_ name: String?) -> String {
         guard let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return "No priority" }
         return PriorityRank(priorityName: name) == .unranked
-            ? "\(name) priority · not ranked by JiraBar"
+            ? "\(name) priority, not ranked by JiraBar"
             : "\(name) priority"
     }
 
@@ -184,8 +191,24 @@ enum PopoverCopy {
         return "Changed in Jira \(age(since: updated, now: now, locale: locale, calendar: calendar))"
     }
 
-    static func assignedTo(_ assignee: IssueAssignee?) -> String {
-        assignee.map { "assigned to \($0.displayName)" } ?? "unassigned"
+    /// A row's label (§5 A11Y-05): summary, key, the reason in words (or the due phrase), priority,
+    /// status name, then the marker. A done row: summary, key, status.
+    static func rowAccessibilityLabel(
+        summary: String, key: String, duePhrase: String?, priority: String?, status: String, marker: ChangeMarker?
+    ) -> String {
+        var parts = [summary, key]
+        if let duePhrase { parts.append(lowercasedFirst(duePhrase)) }
+        if let priority { parts.append(priority) }
+        parts.append(status)
+        if let marker { parts.append(PopoverCopy.marker(marker).lowercased()) }
+        return parts.joined(separator: ", ")
+    }
+
+    static func openKeyRowAccessibilityLabel(_ key: String) -> String { "Open \(key) in Jira, not in your list" }
+
+    private static func lowercasedFirst(_ text: String) -> String {
+        guard let first = text.first else { return text }
+        return first.lowercased() + text.dropFirst()
     }
 
     // MARK: - Moves (§3, §4.3)
@@ -198,7 +221,7 @@ enum PopoverCopy {
 
     static let movedRefreshToSee = "Moved. Refresh to see its new status."
 
-    /// The inline line under the status for each failure class, and Jira's first message when it sent one.
+    /// The lines that replace lines 2 and 3 for each failure class, and Jira's first message when it sent one.
     static func moveFailure(
         _ failure: MoveFailure, key: String, site: String, kind: JiraAuthKind
     ) -> (text: String, detail: String?) {
@@ -213,7 +236,7 @@ enum PopoverCopy {
         case .notAccepted(let code, let message):
             return ("Jira didn't accept this move (\(code)). Open in Jira to move it there.", message)
         case .notFound:
-            return ("Jira couldn't find \(key), or you can't view it. Open in Jira to check.", nil)
+            return ("Jira couldn't find \(key), or you can't view it. Open in Jira to see it.", nil)
         case .offline:
             return ("Couldn't move \(key): you're offline. Move it again when you're connected.", nil)
         case .lostContact:
@@ -225,7 +248,7 @@ enum PopoverCopy {
         switch outcome {
         case .pending(let target): target.map { "Moving \(key) to \($0)" } ?? "Moving \(key)"
         case .succeeded(let status, true): "Moved \(key) to \(status)"
-        case .succeeded(_, false): railMovedLeftList(key)
+        case .succeeded(_, false): statusMovedLeftList(key)
         case .succeededRefreshFailed: "Moved \(key). Couldn't refresh."
         case .failed(let failure): moveFailure(failure, key: key, site: site, kind: kind).text
         }
@@ -258,7 +281,6 @@ enum PopoverCopy {
     static let allClearCappedTitle = "Nothing needs you in the issues shown"
     static let allClearUnrankedTitle = "Nothing found that needs you"
     static let allClearStaleTitle = "Nothing needed you when last updated"
-    static let selectAnIssue = "Select an issue to see its details."
 
     static let emptyTitle = "Your query returns no issues"
     static let emptyLine = "Change the query in Settings to see issues here."
@@ -282,49 +304,34 @@ enum PopoverCopy {
     static let offlineTitle = "You're offline"
     static let offlineLine = "JiraBar loads your issues when you're connected."
     static func unreachableTitle(site: String) -> String { "Can't reach \(site)" }
-    static let unreachableLine = "Check the site address in Settings, or try again."
-    static func serverErrorTitle(code: Int) -> String { "Jira returned an error (\(code))" }
+    static let unreachableLine = "Make sure the site address in Settings is right, or try again."
+    static func serverErrorTitle(code: Int) -> String { "Jira had a problem (\(code))" }
     static let unreadableTitle = "Jira sent a response JiraBar couldn't read"
+    static let rateLimitedTitle = "Jira asked JiraBar to slow down"
     static let tryLaterLine = "Try again in a few minutes."
     static func signInRejectedTitle(kind: JiraAuthKind) -> String { "Jira didn't accept your \(credential(kind))" }
     static let refusedTitle = "Jira refused access"
-    static let checkSignInLine = "Check your sign-in in Settings."
+    static let fixSignInLine = "Fix your sign-in in Settings."
     static let queryRejectedTitle = "Jira couldn't run your query"
     static let invalidSiteTitle = "The Jira site address isn't valid"
-    static let invalidSiteLine = "Check the site address in Settings."
+    static let invalidSiteLine = "Fix the site address in Settings."
 
     static let checkingTitle = "Checking which issues are yours"
     static let checkingLine = "JiraBar hasn't confirmed your Jira account yet and tries again with each update. Issues are listed by status until then."
     static let notConfirmedTitle = "Can't tell which issues are yours"
-    static let notConfirmedLine = "JiraBar couldn't confirm your Jira account, so no issue is marked “Needs you”. Check your sign-in in Settings."
+    static let notConfirmedLine = "JiraBar couldn't confirm your Jira account, so no issue is marked “Needs you”. Fix your sign-in in Settings."
     static let notConfirmedServerTokenLine = "Your Jira server doesn't say who is signed in with this token. Add your Jira username in Settings so JiraBar can mark your issues."
 
-    static let noMatchTitle = "No match"
     static func noMatchLine(_ text: String) -> String { "No issue here matches “\(text)”. Press Esc to clear." }
-    static let stillLoadingTitle = "Issues are still loading"
-    static let stillLoadingLine = "Type an issue key, such as ABC-123, to open it now."
+    static let stillLoadingLine = "Issues are still loading. Type an issue key, such as ABC-123, to open it now."
     static let unlistedKeyLine = "This issue isn't among the issues shown here."
 
     // MARK: - List (§4.4)
-
-    static func needsYouCount(_ count: Int, cappedShown: Int?, total: Int?) -> String {
-        guard let cappedShown else { return "\(count)" }
-        if let total { return "\(count) of \(cappedShown) shown, \(total) match" }
-        return "\(count) of the first \(cappedShown)"
-    }
 
     static func cappedNotice(shown: Int, total: Int?) -> String {
         if let total { return "Showing \(shown) of \(total) issues. “Needs you” checks only these." }
         return "Showing the first \(shown) issues. More match your query."
     }
-
-    static func rowAccessibilityLabel(key: String, summary: String, status: String, marker: ChangeMarker?) -> String {
-        var label = "\(key), \(summary), \(status)"
-        if let marker { label += ", \(PopoverCopy.marker(marker).lowercased())" }
-        return label
-    }
-
-    static func openKeyRowAccessibilityLabel(_ key: String) -> String { "Open \(key) in Jira, not in your list" }
 
     // MARK: - Status item labels (§4.1)
 
@@ -358,6 +365,6 @@ enum PopoverCopy {
     static let loadingAnnouncement = "Loading issues"
     static let checkingAnnouncement = "JiraBar is checking your Jira account"
     static let noMatchesAnnouncement = "No matches"
-    static func staleAnnouncement(spokenAge: String) -> String { "Issues last updated \(spokenAge)" }
+    static func staleAnnouncement(spokenAge: String) -> String { "Issues updated \(spokenAge)" }
     static func offlinePastBudgetAnnouncement(spokenAge: String) -> String { "You're offline. Showing issues from \(spokenAge)." }
 }

@@ -184,6 +184,8 @@ enum PreviewFixtureIssues {
              project: "Web", assignee: avery, priority: "Medium", due: 0, updatedMinutesAgo: 200),
         Spec(key: "ABC-131", summary: "Migrate settings to grouped form", status: "In Progress", type: "Story",
              project: "Accounts", assignee: avery, priority: "Medium", due: nil, updatedMinutesAgo: 45),
+        Spec(key: "ABC-119", summary: "Remove legacy feature flags", status: "Done", type: "Task",
+             project: "Accounts", assignee: avery, priority: "Low", due: nil, updatedMinutesAgo: 1400),
     ]
 
     /// Every field that can be missing is missing somewhere.
@@ -194,6 +196,8 @@ enum PreviewFixtureIssues {
              project: "Platform Ops", assignee: avery, priority: nil, due: nil, updatedMinutesAgo: nil),
         Spec(key: "WEB-63", summary: "Tidy the footer links", status: "Backlog", type: "Task",
              project: "Web", assignee: sam, priority: nil, due: nil, updatedMinutesAgo: 90),
+        Spec(key: "WEB-64", summary: "Remove the old logo files", status: "Done", type: "Task",
+             project: "Web", assignee: nil, priority: nil, due: nil, updatedMinutesAgo: nil),
     ]
 
     static let longSummary = String((
@@ -211,7 +215,7 @@ enum PreviewFixtureIssues {
             Spec(key: "PLATFORMOPS-12346", summary: longSummary, status: "Waiting for Security Review Sign-off From Platform Governance",
                  type: "Task", project: "Platform Operations and Reliability", assignee: sam,
                  priority: "Highest", due: 1, updatedMinutesAgo: 60),
-        ] + Array(exceptions.prefix(4))
+        ] + Array(exceptions.prefix(4)) + exceptions.filter { $0.status == "Done" }
     }
 
     /// A short detail and a detail that fills every line, beside the same list.

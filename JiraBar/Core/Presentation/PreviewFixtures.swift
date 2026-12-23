@@ -12,8 +12,9 @@ enum PreviewFixture: String, CaseIterable, Sendable {
     // Freshness and failures
     case offlineWithinBudget, unreachableWithinBudget, serverErrorWithinBudget, unreadableWithinBudget
     case stale, offlinePastBudget, unreachablePastBudget, serverErrorPastBudget, offlineBudgetCrossing
+    case rateLimitedWithinBudget, rateLimitedPastBudget
     // Unavailable without cache
-    case unavailableOffline, unavailableUnreachable, unavailableServerError
+    case unavailableOffline, unavailableUnreachable, unavailableServerError, unavailableRateLimited
     case unavailableSignInRejected, unavailableServer403, unavailableQueryRejected
     // Action needed
     case signInRejected, server403, queryRejected, invalidSite
@@ -25,9 +26,9 @@ enum PreviewFixture: String, CaseIterable, Sendable {
     // Move
     case movePending, moveSucceededStillListed, moveSucceededLeftList, moveSucceededRefreshFailed
     case moveNeedsFields, moveSignInRejected, moveConflict, moveNotAccepted, moveNotFound
-    case moveOffline, moveLostContact, moveFromContextMenuFailed
+    case moveOffline, moveLostContact, moveFromContextMenuFailed, moveSucceededIntoDone
     // Selection and markers
-    case selectionFallback, issueGone, markersSelfTouched, midnightRollover
+    case selectionFallback, issueGone, markersSelfTouched, midnightRollover, doneExpanded
     // Extremes
     case longStrings, veryMany, nullFields, detailOneLine, detailSixLine
     // Precedence pairs
@@ -47,6 +48,7 @@ enum MatrixState: String, CaseIterable, Sendable {
     case moveFailedNeedsFields, moveFailedSignInRejected, moveFailedConflict, moveFailedNotAccepted
     case moveFailedNotFound, moveFailedOffline, moveFailedLostContact
     case issueGoneBetweenRefreshes, openedAsPanel, longStrings, veryMany, nullFields
+    case doneStageCollapsedAndExpanded
 }
 
 /// What a scripted transition does once its 1 s of pending is over (§7.1).
@@ -89,6 +91,8 @@ struct FixtureScenario: Sendable {
     let steps: [FixtureStep]
     let findText: String
     let initialSelection: RowID?
+    /// Done-stage sections open at launch (`doneExpanded`); every other fixture opens them collapsed.
+    let expandedSections: Set<String>
     /// Applied at launch so the outcome shows without interaction (move fixtures).
     let launchMove: FixtureMoveRequest?
     let scriptedMove: ScriptedMove?
@@ -133,6 +137,7 @@ struct FixtureScenario: Sendable {
             sync: state.sync, authKind: authKind, site: site, refreshMinutes: Self.refreshMinutes,
             now: state.now, calendar: Self.calendar, locale: Self.locale, markers: state.markers,
             moves: state.moves, selection: state.selection, findText: state.findText,
+            isFindOpen: !state.findText.isEmpty, expandedSections: expandedSections,
             hasUpdate: hasUpdate, fixtureName: name
         )
     }
@@ -171,10 +176,10 @@ struct FixtureScenario: Sendable {
             step: result.step, sync: result.sync, now: result.now, markers: result.markers,
             moves: result.moves, selection: nil, findText: result.findText
         ))
-        let oldRows = before.visibleRows.map(\.key)
-        let newRows = after.visibleRows.map(\.key)
+        let oldRows = before.visibleIssueKeys
+        let newRows = after.visibleIssueKeys
         let kept = SelectionPolicy.afterRefresh(
-            previous: before.selection?.key, oldRows: oldRows, newRows: newRows,
+            previous: before.selection?.issueKey, oldRows: oldRows, newRows: newRows,
             defaultSelection: SelectionPolicy.defaultSelection(needsYou: after.ranked.needsYou.map(\.key))
         )
         result.selection = kept.map { RowID.issue($0) }
@@ -198,7 +203,7 @@ struct FixtureScenario: Sendable {
         case .staysPending:
             break
         case .succeeded(let stillListed):
-            let rowsBefore = summary(for: result).visibleRows.map(\.key)
+            let rowsBefore = summary(for: result).visibleIssueKeys
             if stillListed, let index = snapshot.issues.firstIndex(where: { $0.key == request.key }) {
                 let status = target ?? snapshot.issues[index].statusName
                 snapshot.issues[index].statusName = status
@@ -284,12 +289,14 @@ extension FixtureScenario {
         selection: RowID? = nil,
         launchMove: FixtureMoveRequest? = nil,
         scriptedMove: ScriptedMove? = nil,
-        hasUpdate: Bool = false
+        hasUpdate: Bool = false,
+        expandedSections: Set<String> = []
     ) -> FixtureScenario {
         FixtureScenario(
             fixture: fixture, authKind: authKind,
             site: authKind == .cloudToken ? Issues.cloudSite : Issues.serverSite,
-            steps: steps, findText: findText, initialSelection: selection, launchMove: launchMove,
+            steps: steps, findText: findText, initialSelection: selection, expandedSections: expandedSections,
+            launchMove: launchMove,
             scriptedMove: scriptedMove, hasUpdate: hasUpdate, expectedStatusItem: expected,
             covers: covers.union([.preview])
         )
@@ -405,6 +412,14 @@ extension FixtureScenario {
                 FixtureStep(sync: crossing, now: now.addingTimeInterval(15 * 60)),
             ])
 
+        case .rateLimitedWithinBudget:
+            return scenario(fixture, .count, covers: [.failedWithinBudget],
+                            steps: one(sync(cloudExceptions, failure: .rateLimited(retryAt: now.addingTimeInterval(45)))))
+        case .rateLimitedPastBudget:
+            return scenario(fixture, .dim, covers: [.failedPastBudget],
+                            steps: one(sync(snapshot(Issues.exceptions, fetchedMinutesAgo: 25),
+                                            failure: .rateLimited(retryAt: now.addingTimeInterval(45)))))
+
         // MARK: Unavailable without cache
         case .unavailableOffline:
             return scenario(fixture, .dim, covers: [.unavailableNoCache], steps: one(sync(nil, failure: .offline, identity: .checking(failures: 0))))
@@ -412,6 +427,9 @@ extension FixtureScenario {
             return scenario(fixture, .dim, covers: [.unavailableNoCache], steps: one(sync(nil, failure: .hostUnreachable, identity: .checking(failures: 0))))
         case .unavailableServerError:
             return scenario(fixture, .dim, covers: [.unavailableNoCache], steps: one(sync(nil, failure: .server(code: 500), identity: .checking(failures: 0))))
+        case .unavailableRateLimited:
+            return scenario(fixture, .dim, covers: [.unavailableNoCache],
+                            steps: one(sync(nil, failure: .rateLimited(retryAt: now.addingTimeInterval(45)), identity: .checking(failures: 0))))
         case .unavailableSignInRejected:
             return scenario(fixture, .needsAction, covers: [.unavailableNoCache, .signInRejected],
                             steps: one(sync(nil, failure: .signInRejected(.unauthorized), identity: .checking(failures: 0))))
@@ -503,6 +521,10 @@ extension FixtureScenario {
         case .moveFromContextMenuFailed:
             // Launches unmoved; Control-click OPS-88, Move to ▸ Done: the row is selected first, then the outcome shows.
             return moveFixture(fixture, .failed(.needsFields(target: nil)), covers: .moveFailedNeedsFields, launch: false)
+        case .moveSucceededIntoDone:
+            // ABC-131 (In Progress, selected) moves to Done: its collapsed section expands and it stays selected.
+            return moveFixture(fixture, .succeeded(stillListed: true), covers: .moveSucceededStillListed,
+                               key: "ABC-131", transitionID: "31")
 
         // MARK: Selection and markers
         case .selectionFallback:
@@ -541,6 +563,11 @@ extension FixtureScenario {
                 FixtureStep(sync: midnightSync, now: lateEvening),
                 FixtureStep(sync: midnightSync, now: afterMidnight),
             ])
+
+        case .doneExpanded:
+            return scenario(fixture, .count, covers: [.doneStageCollapsedAndExpanded],
+                            steps: one(sync(snapshot(Issues.normal))), selection: .section("status:Done"),
+                            expandedSections: ["status:Done"])
 
         // MARK: Extremes
         case .longStrings:

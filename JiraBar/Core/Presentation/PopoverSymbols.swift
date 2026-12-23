@@ -9,28 +9,22 @@ enum PopoverSymbols {
     static let stageDone = "checkmark.circle.fill"
     static let stageUnknown = "circle.dashed"
 
-    // Reason symbols.
-    static let overdue = "calendar.badge.exclamationmark"
-    static let due = "calendar"
-    static let topPriority = "chevron.up.2"
+    /// The top-priority mark on a row (§2.5).
+    static let priorityMark = "chevron.up.2"
+    /// One dot for both "New" and "Changed", drawn at 6 pt.
+    static let markerDot = "circle.fill"
 
-    // Marker symbols.
-    static let markerNew = "plus.circle"
-    static let markerChanged = "circle.fill"
-
-    // Rail symbols (attention variant only).
+    // Attention-line symbols.
     static let stale = "clock"
     static let offline = "wifi.slash"
     static let warning = "exclamationmark.triangle"
     static let signInRejected = "person.crop.circle.badge.exclamationmark"
     static let accountNotConfirmed = "person.crop.circle.badge.questionmark"
-    static let unconfigured = "gearshape"
 
     // Chrome.
-    static let refresh = "arrow.clockwise"
-    static let settings = "gearshape"
-    static let more = "ellipsis.circle"
-    static let find = "magnifyingglass"
+    static let gear = "gearshape"
+    /// The done-stage disclosure indicator, rotated a quarter turn when expanded.
+    static let disclosure = "chevron.right"
     static let needsAction = "exclamationmark.circle"
 
     static func stage(_ stage: WorkflowStage) -> String {
@@ -42,18 +36,13 @@ enum PopoverSymbols {
         }
     }
 
-    static func reason(_ reason: NeedsYouReason) -> String {
-        switch reason {
-        case .overdue: overdue
-        case .dueToday, .dueTomorrow, .dueInTwoDays: due
-        case .topPriority: topPriority
-        }
-    }
-
-    static func marker(_ marker: ChangeMarker) -> String {
-        switch marker {
-        case .new: markerNew
-        case .changed: markerChanged
+    /// The attention-line symbol for a failure past its budget: offline `wifi.slash`, rate limited
+    /// `clock` (the settings surface's symbol for it), every other cause the triangle.
+    static func failure(_ failure: SyncFailure) -> String {
+        switch failure {
+        case .offline: offline
+        case .rateLimited: stale
+        default: warning
         }
     }
 }

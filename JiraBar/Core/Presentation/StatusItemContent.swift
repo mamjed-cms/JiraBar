@@ -46,11 +46,11 @@ struct StatusItemContent: Hashable, Sendable {
 
         switch condition {
         case .signInRejected(let rejection):
-            return needsAction(sentence(PopoverCopy.railSignInRejected(rejection, kind: authKind)))
+            return needsAction(sentence(PopoverCopy.statusSignInRejected(rejection, kind: authKind)))
         case .queryRejected:
-            return needsAction(sentence(PopoverCopy.railQueryRejected))
+            return needsAction(sentence(PopoverCopy.statusQueryRejected))
         case .invalidSite:
-            return needsAction(sentence(PopoverCopy.railInvalidSite))
+            return needsAction(sentence(PopoverCopy.statusInvalidSite))
         case .accountNotConfirmed:
             return needsAction("couldn't confirm your Jira account")
         case .unconfigured:

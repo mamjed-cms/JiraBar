@@ -1,39 +1,56 @@
 import Foundation
 import Testing
 
+/// §4 copy as `PopoverSummary` resolves it for revision 4: the header's status line and anchor, the
+/// statement block, the rows, the expanded row, and the shared terms of the settings surface.
 struct PopoverSummaryCopyTests {
     private let issues = TestPopover.exceptions
 
-    private func statement(_ summary: PopoverSummary) throws -> DetailStatement {
-        guard case .statement(let statement) = summary.detail else {
-            throw CopyTestError.notAStatement
-        }
-        return statement
+    private func statement(_ summary: PopoverSummary) throws -> StatementContent {
+        try #require(summary.statement)
     }
 
-    private enum CopyTestError: Error { case notAStatement }
+    // MARK: - Status line (E3)
 
-    // MARK: - Rail (§4.2)
-
-    @Test func freshAndCappedRail() {
-        #expect(TestPopover.summary(issues).rail?.text == "Updated 3 min. ago")
-        #expect(TestPopover.summary(issues, fetchedMinutesAgo: 0.5).rail?.text == "Updated just now")
-        #expect(TestPopover.summary(issues, capped: true).rail?.text == "Updated 3 min. ago · first 5 shown")
+    @Test func freshAndCappedStatusLine() {
+        #expect(TestPopover.summary(issues).statusLine?.text == "Updated 3 min. ago")
+        #expect(TestPopover.summary(issues, capped: true).statusLine?.text == "Updated 3 min. ago · first 5 shown")
+        let line = TestPopover.summary(issues).statusLine
+        #expect(line?.emphasis == .quiet)
+        #expect(line?.button == HeaderButton.none)
     }
 
     @Test(arguments: [
-        (SyncFailure.offline, "Offline · updated 3 min. ago", "Offline · last updated 25 min. ago"),
-        (.hostUnreachable, "Can't reach acme.atlassian.net · updated 3 min. ago", "Can't reach acme.atlassian.net · last updated 25 min. ago"),
-        (.server(code: 503), "Jira returned an error (503) · updated 3 min. ago", "Jira returned an error (503) · last updated 25 min. ago"),
-        (.unreadable, "Jira sent a response JiraBar couldn't read · updated 3 min. ago", "Jira sent a response JiraBar couldn't read · last updated 25 min. ago"),
+        (SyncFailure.offline, "Offline · updated 3 min. ago", "Offline · updated 25 min. ago"),
+        (.hostUnreachable, "Can't reach acme.atlassian.net · updated 3 min. ago", "Can't reach acme.atlassian.net · updated 25 min. ago"),
+        (.server(code: 503), "Jira had a problem (503) · updated 3 min. ago", "Jira had a problem (503) · updated 25 min. ago"),
+        (.unreadable, "Jira sent a response JiraBar couldn't read · updated 3 min. ago", "Jira sent a response JiraBar couldn't read · updated 25 min. ago"),
+        (.rateLimited(retryAt: TestPopover.now.addingTimeInterval(60)), "Jira asked JiraBar to slow down · updated 3 min. ago", "Jira asked JiraBar to slow down · updated 25 min. ago"),
     ])
-    func failureRailWithinAndPastBudget(failure: SyncFailure, within: String, past: String) {
-        #expect(TestPopover.summary(issues, failure: failure).rail?.text == within)
-        #expect(TestPopover.summary(issues, fetchedMinutesAgo: 25, failure: failure).rail?.text == past)
+    func failureLineWithinAndPastBudget(failure: SyncFailure, within: String, past: String) {
+        let inside = TestPopover.summary(issues, failure: failure).statusLine
+        #expect(inside?.text == within)
+        #expect(inside?.emphasis == .quiet)
+        #expect(inside?.symbol == nil)
+        let outside = TestPopover.summary(issues, fetchedMinutesAgo: 25, failure: failure).statusLine
+        #expect(outside?.text == past)
+        #expect(outside?.emphasis == .attention)
+        #expect(outside?.button == .refresh)
     }
 
-    @Test func staleRail() {
-        #expect(TestPopover.summary(issues, fetchedMinutesAgo: 25).rail?.text == "Last updated 25 min. ago")
+    @Test func rateLimitedPastBudgetSaysWhenItTriesAgain() {
+        let retryAt = TestPopover.now.addingTimeInterval(60)
+        let line = TestPopover.summary(issues, fetchedMinutesAgo: 25, failure: .rateLimited(retryAt: retryAt)).statusLine
+        #expect(line?.symbol == "clock")
+        #expect(line?.detailText?.replacingOccurrences(of: "\u{202F}", with: " ") == "Trying again at 9:31 AM.")
+    }
+
+    @Test("Stale reads the shared term with the clock symbol and Refresh (cross-surface note 1)")
+    func staleStatusLine() {
+        let line = TestPopover.summary(issues, fetchedMinutesAgo: 25).statusLine
+        #expect(line?.text == "Updated 25 min. ago")
+        #expect(line?.symbol == "clock")
+        #expect(line?.button == .refresh)
     }
 
     @Test(arguments: [
@@ -42,258 +59,326 @@ struct PopoverSummaryCopyTests {
         (.serverPassword, .anonymous, "Jira didn't accept your username and password."),
         (.serverToken, .refused, "Jira refused access."),
     ])
-    func signInRejectedRailNamesTheCredential(kind: JiraAuthKind, rejection: SignInRejection, text: String) {
-        #expect(TestPopover.summary(issues, failure: .signInRejected(rejection), authKind: kind).rail?.text == text)
+    func signInRejectedLineNamesTheCredential(kind: JiraAuthKind, rejection: SignInRejection, text: String) {
+        let line = TestPopover.summary(issues, failure: .signInRejected(rejection), authKind: kind).statusLine
+        #expect(line?.text == text)
+        #expect(line?.button == .openSettings(.credential))
     }
 
-    @Test func actionRails() {
-        #expect(TestPopover.summary(issues, failure: .queryRejected(message: nil)).rail?.text == "Jira couldn't run your query.")
-        #expect(TestPopover.summary(issues, failure: .invalidConfiguration).rail?.text == "The Jira site address isn't valid.")
-        let notConfirmed = TestPopover.summary(issues, identity: .notConfirmed(.serverDoesNotReport), authKind: .serverToken)
-        #expect(notConfirmed.rail?.text == "JiraBar couldn't confirm your Jira account.")
-        #expect(notConfirmed.rail?.button == .openSettings(.username))
+    @Test func actionLines() {
+        let query = TestPopover.summary(issues, failure: .queryRejected(message: "Field 'sprint' does not exist."))
+        #expect(query.statusLine?.text == "Jira couldn't run your query.")
+        #expect(query.statusLine?.detailText == "Field 'sprint' does not exist.")
+        #expect(query.settingsFocus == .query)
+        #expect(TestPopover.summary(issues, failure: .invalidConfiguration).statusLine?.text == "The Jira site address isn't valid.")
+        let account = TestPopover.summary(issues, identity: .notConfirmed(.serverDoesNotReport))
+        #expect(account.statusLine?.text == "JiraBar couldn't confirm your Jira account.")
+        #expect(account.statusLine?.button == .openSettings(.username))
     }
 
-    @Test func loadingRail() {
-        #expect(TestPopover.summary(nil).rail?.text == "Loading issues from acme.atlassian.net…")
+    @Test("Refreshing keeps the line and puts progress in C1's slot; nothing reads Updating…")
+    func refreshingLine() {
+        let line = TestPopover.summary(issues, refreshing: true).statusLine
+        #expect(line?.text == "Updated 3 min. ago")
+        #expect(line?.button == .progress)
+        #expect(PopoverCopy.refreshing == "Refreshing…")
     }
 
-    // MARK: - Detail of an issue (§4.3)
-
-    @Test func reasonLineShowsEveryReasonStrongestFirstThenTheMarker() {
-        let summary = TestPopover.summary(issues, markers: ["ABC-123": .changed])
-        #expect(summary.selectedIssue?.reasonLine == "Overdue by 1 day · Highest priority · Changed")
-        #expect(summary.selectedIssue?.reasonSymbol == PopoverSymbols.overdue)
-        #expect(summary.selectedIssue?.reasonSymbolIsAlert == true)
+    @Test func loadingLine() {
+        let summary = TestPopover.summary(nil, identity: .checking(failures: 0), refreshing: true)
+        #expect(summary.statusLine?.text == "Loading issues from acme.atlassian.net…")
+        #expect(summary.statusLine?.button == .progress)
+        #expect(summary.anchor.isPlaceholder)
+        #expect(summary.placeholderRowCount == 3)
     }
 
-    @Test func factsLineOmitsAPriorityTheReasonLineShows() {
+    // MARK: - Anchor (E10)
+
+    @Test func anchorCountsAndTense() {
+        #expect(TestPopover.summary(issues).anchor.text == "2 need you")
+        #expect(TestPopover.summary(Array(issues.dropFirst())).anchor.text == "1 needs you")
+        #expect(TestPopover.summary(issues, capped: true).anchor.text == "At least 2 need you")
+        #expect(TestPopover.summary(issues, fetchedMinutesAgo: 25).anchor.text == "2 needed you when last updated")
+        #expect(TestPopover.summary(issues, fetchedMinutesAgo: 25, capped: true).anchor.text == "At least 2 needed you when last updated")
+        // Past tense under any condition once the data is past its budget (§3).
+        #expect(TestPopover.summary(issues, fetchedMinutesAgo: 40, failure: .signInRejected(.unauthorized)).anchor.text
+            == "2 needed you when last updated")
+        #expect(TestPopover.summary(issues).statement == nil)
+    }
+
+    // MARK: - Rows (§2.2 order 5, §4.4, §5)
+
+    @Test("No collapsed row carries the key outside find results (OD-V3)")
+    func rowsCarryTheTrailingDueNotTheKey() throws {
+        let summary = TestPopover.summary(issues, selection: .issue("ABC-131"))
+        let rows = summary.sections.flatMap(\.rows)
+        for row in rows {
+            if case .key? = row.trailing { Testing.Issue.record("\(row.id) shows its key outside find") }
+        }
+        let overdue = try #require(summary.row(.issue("ABC-123")))
+        #expect(overdue.trailing == .due(text: "1d late", isAlert: true))
+        #expect(overdue.showsPriorityMark)
+        #expect(summary.row(.issue("OPS-88"))?.trailing == .due(text: "Today", isAlert: false))
+        // A colleague's overdue issue: plain secondary text, never red, outside "Needs you".
+        #expect(summary.row(.issue("WEB-42"))?.trailing == .due(text: "2d late", isAlert: false))
+        #expect(summary.row(.issue("WEB-42"))?.showsPriorityMark == true)
+    }
+
+    @Test("Red, or the Q13 badge, never sits on the selection highlight")
+    func theSelectedRowIsNeverAlert() {
         let summary = TestPopover.summary(issues)
-        #expect(summary.selectedIssue?.factsLine == "Due Mon, Dec 21 · Changed in Jira 3 hr. ago")
-        #expect(summary.selectedIssue?.metadata == IssueMetadata(key: "ABC-123", assignee: "Avery Quinn", typeName: "Task", projectName: "Project"))
+        #expect(summary.selection == .issue("ABC-123"))
+        #expect(summary.row(.issue("ABC-123"))?.trailing == .due(text: "1d late", isAlert: false))
     }
 
-    @Test func colleaguesReasonLeadsTheFactsLineWithNoReasonLine() {
-        let summary = TestPopover.summary(issues, selection: .issue("WEB-42"))
-        #expect(summary.selectedIssue?.reasonLine == nil)
-        #expect(summary.selectedIssue?.factsLine == "Overdue by 2 days · High priority · assigned to Sam Rivera · Due Sun, Dec 20 · Last change time not available")
+    @Test func rowAccessibilityLabels() throws {
+        let summary = TestPopover.summary(issues, markers: ["ABC-123": .changed])
+        #expect(summary.row(.issue("ABC-123"))?.accessibilityLabel
+            == "Fix login redirect loop after SSO timeout, ABC-123, overdue by 1 day, Highest priority, In Progress, changed")
+        #expect(summary.row(.issue("ABC-119"))?.accessibilityLabel == nil, "done rows start collapsed")
+        let expanded = TestPopover.summary(issues, expandedSections: ["status:Done"])
+        let done = try #require(expanded.sections.first { $0.isDoneStage })
+        #expect(done.rows.first?.accessibilityLabel == "Remove legacy feature flags, ABC-119, Done")
+        #expect(done.accessibilityLabel == "Done, 1 issue")
     }
 
-    @Test func unassignedReasonAndMarkerWord() {
-        let issue = TestIssues.issue("OPS-91", assignee: nil, dueInDays: 0)
-        let summary = TestPopover.summary([issue], selection: .issue("OPS-91"), markers: ["OPS-91": .new])
-        #expect(summary.selectedIssue?.reasonLine == "New")
-        #expect(summary.selectedIssue?.reasonSymbol == nil)
-        #expect(summary.selectedIssue?.factsLine.hasPrefix("Due today · unassigned · ") == true)
-        #expect(summary.selectedIssue?.metadata.assignee == "Unassigned")
+    @Test func markerDotOnRowsAndTheWordInTheExpansion() {
+        let summary = TestPopover.summary(issues, markers: ["ABC-123": .changed, "OPS-88": .new])
+        #expect(summary.row(.issue("OPS-88"))?.marker == .new)
+        #expect(summary.expandedIssue?.trailingWord == "Changed")
     }
 
-    @Test func nullFields() {
-        let issue = TestIssues.issue("ABC-7", assignee: nil, priority: nil)
-        let summary = TestPopover.summary([issue], selection: .issue("ABC-7"))
-        #expect(summary.selectedIssue?.factsLine == "No due date · No priority · Last change time not available")
+    // MARK: - Sections
+
+    @Test func sectionTitlesCountsAndStageOrder() {
+        let summary = TestPopover.summary(issues)
+        #expect(summary.sections.map(\.title) == ["Needs you", "In Progress", "To Do", "Done"])
+        #expect(summary.sections.map(\.count) == [2, 1, 1, 1])
+        let done = summary.sections.last
+        #expect(done?.isDoneStage == true)
+        #expect(done?.isCollapsed == true)
+        #expect(done?.rows.isEmpty == true)
+        #expect(summary.visibleRows.last == .section("status:Done"))
     }
 
-    @Test func unrankedPriorityInTheFactsLine() {
-        let issue = TestIssues.issue("ABC-7", priority: "Urgent")
-        let summary = TestPopover.summary([issue], selection: .issue("ABC-7"))
-        #expect(summary.selectedIssue?.factsLine == "No due date · Urgent priority · not ranked by JiraBar · Last change time not available")
+    @Test func doneStageSectionExpandsWhenAskedOrWhenFindMatchesIt() {
+        let expanded = TestPopover.summary(issues, expandedSections: ["status:Done"])
+        #expect(expanded.sections.last?.isCollapsed == false)
+        #expect(expanded.visibleRows.suffix(2) == [.section("status:Done"), .issue("ABC-119")])
+        let found = TestPopover.summary(issues, findText: "legacy")
+        #expect(found.sections.map(\.title) == ["Done"])
+        #expect(found.sections.first?.isCollapsed == false)
     }
 
-    // MARK: - Moves
+    @Test func cappedNotices() {
+        #expect(TestPopover.summary(issues, capped: true, total: 23).cappedNotice?.text
+            == "Showing 5 of 23 issues. “Needs you” checks only these.")
+        #expect(TestPopover.summary(issues, capped: true).cappedNotice?.text == "Showing the first 5 issues. More match your query.")
+        #expect(TestPopover.summary(issues).cappedNotice == nil)
+    }
 
-    @Test func pendingMove() {
-        let summary = TestPopover.summary(issues, moves: ["ABC-123": .pending(target: "Done")])
-        #expect(summary.selectedIssue?.statusText == "Moving to Done…")
-        #expect(summary.selectedIssue?.moveEnabled == false)
-        #expect(summary.sections.first?.rows.first?.isMovePending == true)
-        #expect(TestPopover.summary(issues, moves: ["ABC-123": .pending(target: nil)]).selectedIssue?.statusText == "Moving ABC-123…")
+    // MARK: - The expanded row (E1)
+
+    @Test func expandedLinesForAnIssueThatNeedsYou() throws {
+        let issue = try #require(TestPopover.summary(issues).expandedIssue)
+        #expect(issue.key == "ABC-123")
+        #expect(issue.statusText == "In Progress")
+        #expect(issue.showsMove)
+        #expect(issue.reasonLine == "Overdue by 1 day · Highest priority")
+        #expect(issue.changedLine == "Changed in Jira 3 hr. ago")
+        #expect(issue.metadata == IssueMetadata(key: "ABC-123", assignee: "Avery Quinn", typeName: "Task", projectName: "Project"))
+    }
+
+    @Test func expandedLinesStateTheFactsForOtherIssues() throws {
+        let colleague = try #require(TestPopover.summary(issues, selection: .issue("WEB-42")).expandedIssue)
+        #expect(colleague.reasonLine == "Overdue by 2 days · High priority")
+        let plain = try #require(TestPopover.summary(issues, selection: .issue("ABC-131")).expandedIssue)
+        #expect(plain.reasonLine == "No due date · Medium priority")
+        #expect(plain.changedLine == "Last change time not available")
+        #expect(plain.showsMove == false)
+    }
+
+    @Test func nullFields() throws {
+        let bare = TestIssues.issue("ABC-150", assignee: nil, priority: nil)
+        let issue = try #require(TestPopover.summary([bare], selection: .issue("ABC-150")).expandedIssue)
+        #expect(issue.reasonLine == "No due date · No priority")
+        #expect(issue.changedLine == "Last change time not available")
+        #expect(issue.metadata.assignee == "Unassigned")
+    }
+
+    @Test func unrankedPriorityOnLineTwo() throws {
+        let urgent = TestIssues.issue("ABC-150", priority: "Urgent")
+        let issue = try #require(TestPopover.summary([urgent], selection: .issue("ABC-150")).expandedIssue)
+        #expect(issue.reasonLine == "No due date · Urgent priority, not ranked by JiraBar")
+    }
+
+    @Test func pendingMove() throws {
+        let issue = try #require(TestPopover.summary(issues, moves: ["ABC-123": .pending(target: "Done")]).expandedIssue)
+        #expect(issue.statusText == "Moving to Done…")
+        #expect(issue.isMovePending)
+        #expect(issue.showsMove == false)
+        #expect(TestPopover.summary(issues, moves: ["ABC-123": .pending(target: nil)]).expandedIssue?.statusText == "Moving ABC-123…")
+        #expect(TestPopover.summary(issues, moves: ["ABC-123": .pending(target: nil)]).row(.issue("ABC-123"))?.isMovePending == true)
     }
 
     @Test func succeededMoves() {
-        let stillListed = TestPopover.summary(issues, moves: ["ABC-123": .succeeded(reportedStatus: "In Review", stillListed: true)])
-        #expect(stillListed.selectedIssue?.moveFootnote == "Moved to In Review")
-        let refreshFailed = TestPopover.summary(issues, moves: ["ABC-123": .succeededRefreshFailed])
-        #expect(refreshFailed.selectedIssue?.statusText == "Moved. Refresh to see its new status.")
-        #expect(refreshFailed.selectedIssue?.moveEnabled == false)
+        let still = TestPopover.summary(issues, moves: ["ABC-123": .succeeded(reportedStatus: "In Review", stillListed: true)])
+        #expect(still.expandedIssue?.trailingWord == "Moved to In Review")
+        let refreshFailed = TestPopover.summary(issues, failure: .hostUnreachable, moves: ["ABC-123": .succeededRefreshFailed])
+        #expect(refreshFailed.expandedIssue?.statusText == "Moved. Refresh to see its new status.")
+        #expect(refreshFailed.expandedIssue?.showsMove == false)
+        #expect(refreshFailed.statusLine?.text == "Moved ABC-123 · couldn't refresh")
+        #expect(refreshFailed.statusLine?.button == .refresh)
     }
 
     @Test(arguments: [
         (MoveFailure.needsFields(target: "Done"), "Jira needs more details to move ABC-123 to Done. Open in Jira to finish.", true),
-        (.needsFields(target: nil), "Jira needs more details to move ABC-123. Open in Jira to finish.", true),
         (.signInRejected, "Couldn't move ABC-123. Jira didn't accept your email and API token.", true),
         (.conflict, "Jira reported a conflicting change to ABC-123. Try the move again.", true),
-        (.notAccepted(code: 400, message: "Transition is not valid."), "Jira didn't accept this move (400). Open in Jira to move it there.", true),
-        (.notFound, "Jira couldn't find ABC-123, or you can't view it. Open in Jira to check.", true),
+        (.notAccepted(code: 400, message: nil), "Jira didn't accept this move (400). Open in Jira to move it there.", true),
+        (.notFound, "Jira couldn't find ABC-123, or you can't view it. Open in Jira to see it.", true),
         (.offline, "Couldn't move ABC-123: you're offline. Move it again when you're connected.", true),
         (.lostContact, "JiraBar lost contact with acme.atlassian.net while moving ABC-123. Refresh to see its status.", false),
     ])
-    func moveFailureCopy(failure: MoveFailure, text: String, moveEnabled: Bool) {
-        let detail = TestPopover.summary(issues, moves: ["ABC-123": .failed(failure)]).selectedIssue
-        #expect(detail?.inlineMessage?.text == text)
-        #expect(detail?.moveEnabled == moveEnabled)
+    func moveFailuresReplaceLinesTwoAndThree(failure: MoveFailure, text: String, moveEnabled: Bool) throws {
+        let issue = try #require(TestPopover.summary(issues, moves: ["ABC-123": .failed(failure)]).expandedIssue)
+        #expect(issue.inlineMessage?.text == text)
+        #expect(issue.moveEnabled == moveEnabled)
     }
 
-    @Test func moveFailureExtras() {
-        let notAccepted = TestPopover.summary(issues, moves: ["ABC-123": .failed(.notAccepted(code: 400, message: "Transition is not valid."))])
-        #expect(notAccepted.selectedIssue?.inlineMessage?.detailText == "Transition is not valid.")
-        let signIn = TestPopover.summary(issues, moves: ["ABC-123": .failed(.signInRejected)])
-        #expect(signIn.selectedIssue?.inlineMessage?.button?.command == .route(.settings(focus: .credential)))
+    @Test func notAcceptedCarriesJirasFirstMessage() {
+        let summary = TestPopover.summary(issues, moves: ["ABC-123": .failed(.notAccepted(code: 400, message: "Not available."))])
+        #expect(summary.expandedIssue?.inlineMessage?.detailText == "Not available.")
     }
 
     // MARK: - Statements (§4.3)
 
     @Test(arguments: [
-        (["Medium"], ["Highest"], "Highest or High priority"),
-        (["Major"], ["Blocker"], "Blocker or Critical priority"),
-        (["Medium", "Major"], [String](), "Highest, High, Blocker or Critical priority"),
+        ("Medium", "Low", "Highest or High priority"),
+        ("Major", "Minor", "Blocker or Critical priority"),
+        ("Medium", "Major", "Highest, High, Blocker or Critical priority"),
     ])
-    func allClearScopeNamesTheScheme(mine: [String], theirs: [String], topPriorities: String) throws {
-        let issues = mine.enumerated().map { TestIssues.issue("A-\($0.offset)", priority: $0.element) }
-            + theirs.enumerated().map { TestIssues.issue("B-\($0.offset)", assignee: TestIssues.colleague, priority: $0.element) }
-        let statement = try statement(TestPopover.summary(issues))
-        #expect(statement.title == "Nothing needs you")
-        #expect(statement.lines == [
-            "None of the \(issues.count) issues from your query is assigned to you and overdue, due within 2 days, or at \(topPriorities).",
-            "Select an issue to see its details.",
-        ])
+    func allClearScopeNamesTheScheme(mine: String, theirs: String, topPriorities: String) throws {
+        let records = [
+            TestIssues.issue("ABC-1", priority: mine),
+            TestIssues.issue("OPS-1", assignee: TestIssues.colleague, priority: theirs),
+        ]
+        let summary = TestPopover.summary(records)
+        #expect(summary.anchor.text == "Nothing needs you")
+        #expect(try statement(summary).lines == ["None of the 2 issues from your query is assigned to you and overdue, due within 2 days, or at \(topPriorities)."])
+        #expect(summary.selection == nil)
+        #expect(summary.defaultCommand == nil)
     }
 
     @Test func cappedAllClear() throws {
-        let statement = try statement(TestPopover.summary(TestPopover.allClear, capped: true))
-        #expect(statement.title == "Nothing needs you in the issues shown")
-        #expect(statement.lines == ["None of the 3 issues shown is assigned to you and overdue, due within 2 days, or at Highest or High priority. More match your query in Jira."])
+        let summary = TestPopover.summary(TestPopover.allClear, capped: true)
+        #expect(summary.anchor.text == "Nothing needs you in the issues shown")
+        #expect(try statement(summary).lines.first?.hasPrefix("None of the 3 issues shown is assigned to you") == true)
     }
 
     @Test func unrankedAllClear() throws {
-        let issues = [TestIssues.issue("A-1", priority: "Urgent"), TestIssues.issue("A-2", priority: "Urgent"), TestIssues.issue("A-3", priority: "Low")]
-        let statement = try statement(TestPopover.summary(issues))
-        #expect(statement.title == "Nothing found that needs you")
-        #expect(statement.lines.last == "JiraBar doesn't rank the priority “Urgent”, used by 2 of your issues.")
-        #expect(PopoverCopy.unrankedLine([UnrankedPriority(name: "Urgent", count: 2), UnrankedPriority(name: "P1", count: 1)])
-            == "JiraBar doesn't rank the priorities “Urgent” and “P1”, used by 3 of your issues.")
+        let urgent = TestPopover.allClear + [TestIssues.issue("ABC-140", priority: "Urgent")]
+        let summary = TestPopover.summary(urgent)
+        #expect(summary.anchor.text == "Nothing found that needs you")
+        #expect(try statement(summary).lines.last == "JiraBar doesn't rank the priority “Urgent”, used by 1 of your issues.")
     }
 
     @Test func staleAllClearIsPastTense() throws {
-        let statement = try statement(TestPopover.summary(TestPopover.allClear, fetchedMinutesAgo: 30))
-        #expect(statement.title == "Nothing needed you when last updated")
-        #expect(statement.lines.first?.contains("from your query was assigned") == true)
+        let summary = TestPopover.summary(TestPopover.allClear, fetchedMinutesAgo: 25)
+        #expect(summary.anchor.text == "Nothing needed you when last updated")
+        #expect(try statement(summary).lines.first?.contains("was assigned to you") == true)
     }
 
     @Test func emptyQuery() throws {
         let summary = TestPopover.summary([])
-        let statement = try statement(summary)
-        #expect(statement.title == "Your query returns no issues")
-        #expect(statement.lines == ["Change the query in Settings to see issues here."])
-        #expect(statement.defaultButton?.command == .route(.settings(focus: .query)))
-        #expect(summary.showsFind == false)
-        #expect(summary.statusItem.variant == .markAlone)
+        #expect(summary.anchor.text == "Your query returns no issues")
+        #expect(try statement(summary).lines == ["Change the query in Settings to see issues here."])
+        #expect(summary.defaultCommand == .route(.settings(focus: .query)))
+        #expect(summary.showsList == false)
+        #expect(summary.findAvailable == false)
     }
 
     @Test func unconfiguredNamesTheMissingParts() throws {
-        let cloud = try statement(TestPopover.summary(nil, configuration: .missing([.site, .credential])))
-        #expect(cloud.title == "Connect JiraBar to Jira")
-        #expect(cloud.lines == ["Add your Jira site and your email and API token in Settings."])
-        let server = try statement(TestPopover.summary(nil, configuration: .missing([.credential]), authKind: .serverToken))
-        #expect(server.lines == ["Add a personal access token in Settings."])
-        #expect(server.defaultButton?.command == .route(.settings(focus: .credential)))
+        let summary = TestPopover.summary(nil, identity: .checking(failures: 0), configuration: .missing([.site, .credential]))
+        #expect(summary.anchor.text == "Connect JiraBar to Jira")
+        #expect(try statement(summary).lines == ["Add your Jira site and your email and API token in Settings."])
+        #expect(summary.statusLine == nil)
+        #expect(summary.defaultCommand == .route(.settings(focus: .site)))
     }
 
     @Test(arguments: [
-        (SyncFailure.offline, "You're offline", ["Try again"]),
-        (.hostUnreachable, "Can't reach acme.atlassian.net", ["Try again", "Open Settings"]),
-        (.server(code: 502), "Jira returned an error (502)", ["Try again"]),
-        (.unreadable, "Jira sent a response JiraBar couldn't read", ["Try again"]),
-        (.signInRejected(.unauthorized), "Jira didn't accept your email and API token", ["Open Settings"]),
-        (.signInRejected(.refused), "Jira refused access", ["Open Settings"]),
-        (.queryRejected(message: "Field 'sprint' does not exist."), "Jira couldn't run your query", ["Open Settings"]),
+        (SyncFailure.offline, "You're offline", ["JiraBar loads your issues when you're connected."], ["Try again"]),
+        (.hostUnreachable, "Can't reach acme.atlassian.net", ["Make sure the site address in Settings is right, or try again."], ["Try again", "Open Settings"]),
+        (.server(code: 500), "Jira had a problem (500)", ["Try again in a few minutes."], ["Try again"]),
+        (.unreadable, "Jira sent a response JiraBar couldn't read", ["Try again in a few minutes."], ["Try again"]),
+        (.rateLimited(retryAt: TestPopover.now.addingTimeInterval(120)), "Jira asked JiraBar to slow down", ["Trying again at 9:32 AM."], ["Try again"]),
+        (.signInRejected(.unauthorized), "Jira didn't accept your email and API token", ["Fix your sign-in in Settings."], ["Open Settings"]),
+        (.signInRejected(.refused), "Jira refused access", ["Fix your sign-in in Settings."], ["Open Settings"]),
+        (.queryRejected(message: "Bad JQL."), "Jira couldn't run your query", ["Bad JQL."], ["Open Settings"]),
+        (.invalidConfiguration, "The Jira site address isn't valid", ["Fix the site address in Settings."], ["Open Settings"]),
     ])
-    func unavailableStatements(failure: SyncFailure, title: String, buttons: [String]) throws {
-        let statement = try statement(TestPopover.summary(nil, failure: failure))
-        #expect(statement.title == title)
-        #expect(statement.buttons.map(\.title) == buttons)
+    func unavailableStatements(failure: SyncFailure, title: String, lines: [String], buttons: [String]) throws {
+        let summary = TestPopover.summary(nil, failure: failure, identity: .checking(failures: 0))
+        #expect(summary.anchor.text == title)
+        let block = try statement(summary)
+        #expect(block.lines.map { $0.replacingOccurrences(of: "\u{202F}", with: " ") } == lines)
+        #expect(block.buttons.map(\.title) == buttons)
+        #expect(summary.statusLine == nil)
+        #expect(summary.showsList == false)
     }
 
     @Test func identityStatements() throws {
-        let checking = try statement(TestPopover.summary(issues, identity: .checking(failures: 1)))
-        #expect(checking.title == "Checking which issues are yours")
-        #expect(checking.buttons.map(\.title) == ["Try again"])
-        let notConfirmed = try statement(TestPopover.summary(issues, identity: .notConfirmed(.probeFailures)))
-        #expect(notConfirmed.title == "Can't tell which issues are yours")
-        #expect(notConfirmed.buttons.map(\.title) == ["Open Settings", "Try again"])
-        let serverToken = try statement(TestPopover.summary(issues, identity: .notConfirmed(.serverDoesNotReport), authKind: .serverToken))
-        #expect(serverToken.lines == ["Your Jira server doesn't say who is signed in with this token. Add your Jira username in Settings so JiraBar can mark your issues."])
-        #expect(serverToken.defaultButton?.command == .route(.settings(focus: .username)))
+        let checking = TestPopover.summary(issues, identity: .checking(failures: 1))
+        #expect(checking.anchor.text == "Checking which issues are yours")
+        #expect(try statement(checking).buttons.map(\.title) == ["Try again"])
+        #expect(checking.sections.contains(where: \.isNeedsYou) == false)
+        #expect(checking.selection == nil)
+        let notConfirmed = TestPopover.summary(issues, identity: .notConfirmed(.probeFailures))
+        #expect(notConfirmed.anchor.text == "Can't tell which issues are yours")
+        #expect(try statement(notConfirmed).lines.first?.hasSuffix("Fix your sign-in in Settings.") == true)
+        #expect(try statement(notConfirmed).buttons.map(\.title) == ["Open Settings", "Try again"])
+    }
+
+    @Test("No instruction says check (cross-surface note 6)")
+    func noCheckInstructions() {
+        let lines = [PopoverCopy.fixSignInLine, PopoverCopy.unreachableLine, PopoverCopy.invalidSiteLine,
+                     PopoverCopy.notConfirmedLine, PopoverCopy.moveFailure(.notFound, key: "A-1", site: "s", kind: .cloudToken).text]
+        for line in lines { #expect(!line.lowercased().contains("check"), "\(line)") }
+    }
+
+    // MARK: - Find (§2.7.7)
+
+    @Test func findReplacesTheAnchorAndShowsTheKey() throws {
+        let summary = TestPopover.summary(issues, findText: "login", isFindOpen: true)
+        #expect(summary.isFindOpen)
+        #expect(summary.row(.issue("ABC-123"))?.trailing == .key("ABC-123"))
+        #expect(summary.statement == nil)
     }
 
     @Test func findStatements() throws {
-        let noMatch = try statement(TestPopover.summary(issues, findText: "zebra"))
-        #expect(noMatch.title == "No match")
-        #expect(noMatch.lines == ["No issue here matches “zebra”. Press Esc to clear."])
-        let loading = try statement(TestPopover.summary(nil, findText: "login"))
-        #expect(loading.title == "Issues are still loading")
-        let key = try statement(TestPopover.summary(issues, selection: .openKey("ABC-140"), findText: "ABC-140"))
-        #expect(key.title == "ABC-140")
-        #expect(key.lines == ["This issue isn't among the issues shown here."])
-        #expect(key.defaultButton?.command == .route(.issue(key: "ABC-140")))
+        let none = TestPopover.summary(issues, findText: "zebra")
+        #expect(try statement(none).lines == ["No issue here matches “zebra”. Press Esc to clear."])
+        #expect(none.selection == nil)
+        #expect(none.defaultCommand == nil)
+        let loading = TestPopover.summary(nil, identity: .checking(failures: 0), refreshing: true, findText: "login")
+        #expect(try statement(loading).lines == ["Issues are still loading. Type an issue key, such as ABC-123, to open it now."])
     }
 
     @Test func loadingOffersAKeyRow() {
-        let summary = TestPopover.summary(nil, selection: .openKey("ABC-140"), findText: "abc-140")
+        let summary = TestPopover.summary(nil, identity: .checking(failures: 0), refreshing: true,
+                                          selection: .openKey("ABC-140"), findText: "ABC-140")
         #expect(summary.visibleRows == [.openKey("ABC-140")])
+        #expect(summary.expansion == .unlistedKey(key: "ABC-140", line: "This issue isn't among the issues shown here."))
         #expect(summary.defaultCommand == .route(.issue(key: "ABC-140")))
-    }
-
-    // MARK: - List (§4.4)
-
-    @Test func sectionHeaders() {
-        let summary = TestPopover.summary(issues)
-        #expect(summary.sections.map(\.headerText) == ["Needs you · 2", "In Progress · 1", "To Do · 1", "Done · 1"])
-        let server = TestPopover.summary(issues, capped: true, total: 23, authKind: .serverToken)
-        #expect(server.sections.first?.headerText == "Needs you · 2 of 5 shown, 23 match")
-    }
-
-    @Test func cappedNotices() {
-        #expect(TestPopover.summary(issues, capped: true).cappedNotice?.text == "Showing the first 5 issues. More match your query.")
-        #expect(TestPopover.summary(issues, capped: true, total: 23).cappedNotice?.text == "Showing 5 of 23 issues. “Needs you” checks only these.")
-        #expect(TestPopover.summary(issues).cappedNotice == nil)
-    }
-
-    @Test func rowLabelsAndReasons() throws {
-        let summary = TestPopover.summary(issues, markers: ["ABC-123": .changed])
-        let needsYou = try #require(summary.sections.first?.rows.first)
-        #expect(needsYou.reasonLabel == "Overdue")
-        #expect(needsYou.reasonSymbol == PopoverSymbols.overdue)
-        #expect(needsYou.accessibilityLabel == "ABC-123, Fix login redirect loop after SSO timeout, In Progress, changed")
-        #expect(needsYou.accessibilityValue == "Overdue by 1 day, Highest priority")
-
-        let colleague = try #require(summary.sections.flatMap(\.rows).first { $0.key == "WEB-42" })
-        #expect(colleague.reasonLabel == "Overdue")
-        #expect(colleague.reasonSymbol == nil)
-        #expect(colleague.reasonSymbolIsAlert == false)
-    }
-
-    @Test func findKeepsSectionsAndHidesEmptyOnes() {
-        let summary = TestPopover.summary(issues, findText: "migrate")
-        #expect(summary.sections.map(\.headerText) == ["In Progress · 1"])
-    }
-
-    @Test func unlistedKeyRowPlacement() {
-        let known = TestPopover.summary(issues, findText: "ABC-140")
-        #expect(known.sections.first?.rows.first?.title == "Open ABC-140 in Jira")
-        #expect(known.sections.first?.rows.first?.accessibilityLabel == "Open ABC-140 in Jira, not in your list")
-        let unknown = TestPopover.summary(issues + [TestIssues.issue("WEB-9", summary: "Handle UTF-8 filenames")], findText: "utf-8")
-        #expect(unknown.sections.last?.rows.first?.title == "Open UTF-8 in Jira")
     }
 
     // MARK: - Announcements
 
     @Test func openAnnouncements() {
-        #expect(TestPopover.summary(issues, fetchedMinutesAgo: 25).openAnnouncement == "Issues last updated 25 minutes ago")
-        #expect(TestPopover.summary(issues, fetchedMinutesAgo: 25, failure: .offline).openAnnouncement == "You're offline. Showing issues from 25 minutes ago.")
-        #expect(TestPopover.summary(nil).openAnnouncement == "Loading issues")
+        #expect(TestPopover.summary(issues, fetchedMinutesAgo: 25).openAnnouncement == "Issues updated 25 minutes ago")
+        #expect(TestPopover.summary(issues, fetchedMinutesAgo: 25, failure: .offline).openAnnouncement
+            == "You're offline. Showing issues from 25 minutes ago.")
+        #expect(TestPopover.summary(nil, identity: .checking(failures: 0), refreshing: true).openAnnouncement == "Loading issues")
         #expect(TestPopover.summary(issues, identity: .checking(failures: 0)).openAnnouncement == "JiraBar is checking your Jira account")
-        #expect(TestPopover.summary([]).openAnnouncement == "Your query returns no issues")
-        #expect(TestPopover.summary(issues).openAnnouncement == nil)
     }
 }
