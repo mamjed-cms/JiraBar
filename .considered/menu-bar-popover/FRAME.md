@@ -5,7 +5,7 @@
 **Delivery:** specification
 **Target:** `JiraBar/AppDelegate.swift` (status item and `NSMenu` today); specification-only, no source change
 **Status:** ready
-**Revised:** 2026-12-22 (final owner decisions OD11 and OD12 recorded below; revision 3: owner decisions OD6 to OD10 recorded below; assumptions A5, A9, A11, A17, A18 revised; A21 to A23 added; change record in `DESIGN.md` §15. Revision 2: OD1 to OD5; A1, A5, A9 revised; A17 to A20 added)
+**Revised:** 2026-12-22 (revision 4: owner decisions OD-V1 to OD-V3 recorded below, the calmer layout with inline detail; Q5 and Q7 defaults, the container choice, candidate elements and the find object revised; A7 and A11 revised; A24 to A26 added; change record in `DESIGN.md` §15. Final owner decisions OD11 and OD12 recorded below; revision 3: owner decisions OD6 to OD10 recorded below; assumptions A5, A9, A11, A17, A18 revised; A21 to A23 added; change record in `DESIGN.md` §15. Revision 2: OD1 to OD5; A1, A5, A9 revised; A17 to A20 added)
 
 The surface is the status item plus the compact window it opens. It replaces the `NSMenu` built in `AppDelegate.makeMenuItems`. Route `existing`: the current menu is read first and its owner decisions are constraints (listed below), superseded only where this frame says so.
 
@@ -58,7 +58,7 @@ The surface is the status item plus the compact window it opens. It replaces the
 
 ### Container choice (constraint for `structure`)
 
-Apple's menu bar guidance says to show a menu, not a popover, unless the functionality is too complex for a menu. This surface needs a persistent freshness line, a selected-issue detail beside its list, a type-to-find field with keyboard focus, and in-place transition results. An `NSMenu` cannot hold focus in a text field across rebuilds or keep a selection beside a detail, so a popover-style window is used. A compact `NSMenu` is kept on secondary click for the short command list (Refresh, Settings, Help, About, Quit, update).
+Apple's menu bar guidance says to show a menu, not a popover, unless the functionality is too complex for a menu. This surface needs a persistent freshness line, a selected issue that expands in place with its own controls, type-to-find with keyboard focus, and in-place transition results. An `NSMenu` cannot hold focus in a text field across rebuilds or put buttons inside an expanded item, so a popover-style window is used. A compact `NSMenu` is kept on secondary click for the short command list (Refresh, Settings, Help, About, Quit, update).
 
 ## Job coverage of the current menu (existing route)
 
@@ -80,9 +80,9 @@ Apple's menu bar guidance says to show a menu, not a popover, unless the functio
 | Q2 | P1 | Do I need to look right now? | open the window or stay in the current task | every glance at the menu bar | default (status item) | O1, O5 |
 | Q3 | P1 | Is this current enough to trust? | act on the list, or refresh or fix sign-in first | every open | default | O3 |
 | Q4 | P1 | What else is on my plate, by stage? | choose among ordinary work when nothing is urgent | most opens | default | O2 |
-| Q5 | P1 | Where is the issue someone just mentioned? | open it by key or title words | after a ping | default (field always present) | O4 |
-| Q6 | P2 | Why does it need me? | trust the ranking, or override it | every exception | default | O1 |
-| Q7 | P2 | Can I move it on from here? | change status without opening Jira | after finishing work | default (one control) | O6 |
+| Q5 | P1 | Where is the issue someone just mentioned? | open it by key or title words | after a ping | default (typing opens find; no click, OD-V2) | O4 |
+| Q6 | P2 | Why does it need me? | trust the ranking, or override it | every exception | default (marks on rows; words in the expanded row) | O1 |
+| Q7 | P2 | Can I move it on from here? | change status without opening Jira | after finishing work | default (one control in the expanded row) | O6 |
 | Q8 | P2 | What changed since I last looked? | re-read a changed issue before picking | some opens | default, passive marker | O7 (contested) |
 | Q9 | P3 | Am I seeing everything my query matches? | widen the query or open the rest in Jira | when capped | default when capped, hidden otherwise | O3 |
 
@@ -95,32 +95,37 @@ One performer; every changing action touches the Jira issue only through the tra
 | Issue | summary, with key as the spoken handle | needs-you reasons; assigned to the signed-in user or not; status and its stage; due date; priority; last changed in Jira (`updated`); key; type; project; assignee or "Unassigned" | stage: to do, in progress, done, unknown; local: new to the list, changed since last look, moving, moved, move failed | in one project; offers zero or more transitions | open in Jira; move to a status |
 | Snapshot | the configured site plus the query, for one signed-in account | last successful fetch time; capped flag and total; issue count; signed-in identity (known, checking, or not confirmed) | unconfigured, first load, fresh, refreshing, failed within budget, stale, offline with cache, unavailable without cache, sign-in rejected, query rejected, identity checking, account not confirmed | holds issues | refresh now; open settings |
 | Transition | name | id; target status (`to`, P17) | available, pending, succeeded (still listed, left the list, refresh failed), failed (needs fields, sign-in rejected, conflicting change, not accepted, not found, offline, lost contact) | belongs to an issue | move |
-| Find text | the typed text | key-shaped or words | empty, matches, exact key, no match, key not in list | filters the issue list and sets the selection (`DESIGN.md` §2.7.7) | open the key in Jira; clear |
+| Find text | the typed text | key-shaped or words | closed, empty, matches, exact key, no match, key not in list | filters the issue list and sets the selection (`DESIGN.md` §2.7.7); opened by typing or ⌘F (OD-V2) | open the key in Jira; clear and close |
 
 ## Where the evidence disagrees
 
 | Split | Who sees it | Who may do it | Behaviour or `A#` |
 | --- | --- | --- | --- |
 | Changes: E2, E4 (missing changes is a struggle; never surprised) versus E8 (owner dropped "notice changes quietly") | J1, inside the open window only | n/a | Pull, never push. A row that entered the list, or whose Jira change time is later than the moment the window last closed, carries a passive marker ("New", "Changed"). Markers never post a notification, never change the status item, never make an issue "need you", and clear when the window closes. Resolved 2026-12-22: the owner chose to ship the markers this way (RQ4, `JOBS.md` E9). |
-| Transitions: E2 (status change is tedious) versus E4 (not a done criterion) | J1 | J1, through Jira's permissions | Move stays one control in the selected-issue detail and one entry in each row's context menu. It is never the primary action and never visible on every row. |
+| Transitions: E2 (status change is tedious) versus E4 (not a done criterion) | J1 | J1, through Jira's permissions | Move stays one control in the expanded row and one entry in each row's context menu. It is never the primary action and never visible on every row. |
 | Notifications: E3, E7 (notifications are the alternative that would win) versus E5 (noise) | J1 | n/a | No new notification types. Feedback for a background refresh or a move that finishes while the window is open renders in place; the existing notification is posted only when the window is closed by then. Background offline failures never notify (OD8); a user-clicked Refresh that fails always notifies (OD8, owner commit `708b3ef`). |
 
 ## Candidate elements and deletions
 
 | Element | Answers question | Keep, disclose, or delete | Reason |
 | --- | --- | --- | --- |
-| Selected-issue detail (default: the first issue that needs you) | Q1 | keep | the focal answer; lets the decision happen without the browser |
+| Selected issue, expanded in place (default: the first issue that needs you) | Q1 | keep (OD-V1) | the focal answer; lets the decision happen without the browser |
 | Status item value | Q2 | keep | the glance answer without a click |
-| Sync status line | Q3 | keep | the freshness promise; escalates only when the data is not current |
-| Issue list: "Needs you" section first, then stage groups | Q4, Q1 | keep | the collection the detail is chosen from |
-| Find field | Q5 | keep | the after-a-ping path; also opens an unlisted key |
-| Reason labels | Q6 | keep | explain the ranking in Jira's own terms |
+| Header anchor ("2 need you", or the state's statement) | Q2 | keep (revision 4) | the in-window verdict, one line, above the list |
+| Status line (header) | Q3 | keep | the freshness promise; escalates only when the data is not current |
+| Issue list: "Needs you" section first, then status sections by stage | Q4, Q1 | keep | the collection the expanded issue is chosen from |
+| Find field, opened by typing or ⌘F | Q5 | keep, disclosed on a keystroke (OD-V2) | the after-a-ping path; also opens an unlisted key |
+| Due and priority marks on rows; the reason in words in the expanded row | Q6 | keep | explain the ranking in Jira's own terms |
 | Move control | Q7 | keep, one level deep | related job J1-R2 |
 | New or changed marker | Q8 | keep, passive (owner decision) | see split above |
 | Capped-list notice | Q9 | keep, only when capped | honesty about a lower-bound list |
+| Fixed detail panel above the list (revision 3) | Q1 | delete (OD-V1) | the selected row expands in place |
+| Issue key on collapsed rows | Q5 | delete (OD-V3) | shown in the expanded row, the accessibility label and find results |
+| Reason label on rows | Q6 | delete | the trailing due and the priority mark carry it |
+| Sync rail and command rail (revision 3) | Q3, chrome | replace | one header: status line, anchor, gear menu |
 | Status-name headers as disabled menu items | Q4 | replace | section headers with counts |
 | Alphabetical status order | Q4 | delete | workflow-stage order (to do, in progress, done) is the domain order |
-| 50-character summary cut with hover-only tooltip | Q1 | delete | hover-only information is banned; the detail shows up to three lines of the summary, with the full text in its accessibility label |
+| 50-character summary cut with hover-only tooltip | Q1 | delete | hover-only information is banned; the expanded row shows two lines of the summary, with the full text in its accessibility label |
 | "Transition to..." header item | Q7 | delete | the Move control names its own purpose |
 | Transition success notification while the window is open | Q7 | delete | shown in place |
 | "Open Search results" as a top-level footer item | none | move to overflow | it is the job's failure path, kept reachable but not promoted |
@@ -133,8 +138,8 @@ One performer; every changing action touches the Jira issue only through the tra
 | Owner decision | Treatment in this surface |
 | --- | --- |
 | Never blank (old content until new is ready) | kept: the window renders the cached snapshot first and swaps in one step |
-| Update notice stays last | kept: last row of the window and last item of the secondary-click menu |
-| Restored original "project" icon (and the "hash" icon) | kept in the selected-issue detail metadata line |
+| Update notice stays last | kept: last row of the window and last item of the gear menu and the secondary-click menu |
+| Restored original "project" icon (and the "hash" icon) | kept in the expanded row's metadata line |
 | No repeated notifications (same look) | kept: `NotificationGate` unchanged; no new notification types |
 | Failed refresh keeps last good count and content | kept, and the age is now shown |
 | "Unassigned" label | kept |
@@ -142,7 +147,7 @@ One performer; every changing action touches the Jira issue only through the tra
 | Adaptive grey secondary text | kept: `secondaryLabelColor` / `.secondary` |
 | Reuse open windows | kept for Settings and About |
 | VoiceOver labels | kept and extended to every new element |
-| ⌘, for Settings | kept inside the window and in the secondary-click menu |
+| ⌘, for Settings | kept inside the window (gear menu) and in the secondary-click menu |
 | "N+" capped count | kept as the lower-bound marker on whatever count the status item shows |
 | Row click opens the issue in the browser (current behaviour, not on the decisions list) | superseded by owner decision OD3 below |
 | Total count in the status item (current behaviour) | superseded by owner decision OD1 below |
@@ -166,6 +171,16 @@ Source: owner decision interviews, 2026-12-22, `elicited (owner)` (relayed summa
 | OD11 | The status item dims for an offline failure only once the data is past its freshness budget, never on the first failed refresh. | `DESIGN.md` §2.5a, §3 precedence (failed within budget stays undimmed; failed past budget dims); §8 Q11 resolved |
 | OD12 | Top priorities are the Jira default names Highest, High, Blocker and Critical. Other names keep the lower-bound treatment. | A5 (confirmed); `DESIGN.md` §2.5, §2.5a; §8 Q10 resolved; ledger S-21 |
 
+### Owner design decisions, 2026-12-22 (revision 4)
+
+Source: owner design decision, 2026-12-22, `elicited (owner)`. The owner judged the built phase 1 prototype visually cluttered and named Things and a calm calendar menu bar popover as references. These decide the window's layout. They override the dealt depth strategy (`master-detail-split`); the override is recorded in `STRUCTURE.md`, and the hand is not rerolled. The rest of the target anatomy in `DESIGN.md` §2.2 (header, gear menu, row contents, sections) is this specification's response to these decisions, not an owner decision itself.
+
+| ID | Decision | Treatment in this surface |
+| --- | --- | --- |
+| OD-V1 | Things-style layout with inline detail. The fixed top detail panel (D2, D9) is removed; the selected row expands in place. | `DESIGN.md` §2.2, §2.7.9, D11 (supersedes D2 and D9); A11, A25, A26; `STRUCTURE.md` hand override. No Things checkboxes or branding, no opaque cards or custom content backgrounds, no `glassEffect` on content, no dimming behind the expansion, no per-project colours: the system popover glass only. |
+| OD-V2 | Type-to-find. There is no find field at rest; typing a letter or ⌘F swaps the header anchor for a find field, and Esc clears it and restores the anchor. Find still matches issue keys and summaries, and the existing selection and Return rules still apply. | `DESIGN.md` §2.6, §2.7.7, §2.7.10, D13; A24. Digits open find too, so the list's type-select never receives a printable key. |
+| OD-V3 | The issue key is not on collapsed rows. It shows in the expanded row and in find results. | `DESIGN.md` §2.2, §4.4, §5 A11Y-05 (the row's accessibility label carries the key and the reason) |
+
 ## Assumptions
 
 | ID | Assumption | Impact | Validation path |
@@ -174,11 +189,11 @@ Source: owner decision interviews, 2026-12-22, `elicited (owner)` (relayed summa
 | A2 | (from `PRODUCT.md`) `duedate`, `priority`, `updated` and `status.statusCategory` are returned on Cloud and Server when requested. | A missing field silently removes one ranking signal. | Fixture capture per instance type, phase 1 |
 | A5 | (revised for OD2; revision 3) An issue needs you when it is assigned to the signed-in user (A17), its stage is not done, and Jira says it is overdue, due within the next 2 days (A18), or at a top priority. "High or Highest, or equivalent" is read as the names "Highest" and "High" (Cloud default scheme) plus "Blocker" and "Critical" (the older Server default scheme's top two), case-insensitive. The other default names ("Medium", "Low", "Lowest", "Major", "Minor", "Trivial") are recognised as not top. Any other name is **unranked**: an unranked issue of yours never enters "Needs you", but it makes the count a lower bound ("N+" or "0+") and the all-clear names it, so a custom scheme never yields a false all-clear (`DESIGN.md` §2.5). | Under-flagging on custom schemes (now disclosed, not silent); over-flagging if "High" is routine for the owner. | RQ3 probe with fixtures; owner answer to `DESIGN.md` §8 Q10 |
 | A6 | Freshness budget: data is stale once the last successful fetch is older than twice the refresh interval, and never sooner than 10 minutes. The budget is a design input and never renders as copy. | Too tight reads as alarm (X1); too loose hides staleness (X2). | RQ5 refresh log |
-| A7 | Window width 380 pt; height grows with content to the smaller of 620 pt or the visible screen height minus 80 pt, then scrolls. | Small notched displays may show fewer rows. | Measure on a 13-inch display at the largest text size |
+| A7 | (revised, revision 4) Window width 380 pt; height grows with content (the header, the collapsed list, one expansion's height reserved whenever any issue row is listed, the update row) to the smaller of 620 pt or the visible screen height minus 80 pt, then scrolls. | Small notched displays may show fewer rows; a short list shows empty space below its last row until a row expands. | Measure on a 13-inch display at the largest text size |
 | A8 | Find filters the cached list only, by key prefix or summary words, and offers "Open KEY in Jira" for any key-shaped text. No server text search in this version. | An issue outside the query is reachable only by exact key. | RQ6 probe |
 | A9 | (owner-approved, OD5; revision 3 adds the identity digest) The last good snapshot (issues, fetch time, capped flag, seen baseline, and a SHA-256 digest of the signed-in identity, never the plain identifier) is cached as a file in the app's sandbox container, never containing credentials, and is discarded when the site or query changes, when the account changes, and on sign-out (the credential is removed). | Without it, offline-with-cache and instant first render cannot exist (brief R2, R3); without the digest, every launch without network starts with identity unknown. | Unit tests: cache never contains Keychain values or a plain account id, email or username; each clear trigger deletes the file |
 | A10 | Primary click toggles the window; secondary click or Control-click opens the compact command menu. | Users who expect a menu on click get a window. | Owner check in the slice |
-| A11 | On open, the first issue in "Needs you" is selected; with none, nothing is selected and the detail area shows the all-clear statement. This default applies only on open and after find is cleared; when a selected issue leaves the list, selection moves to a neighbouring row and falls to none only when no rows remain (`DESIGN.md` §2.7.2). | A different default changes the one-click path. | RQ1 probe |
+| A11 | (revised, revision 4) On open, the first issue in "Needs you" is selected and expanded in place; with none, nothing is selected, no row is expanded and the anchor states the all-clear. This default applies only on open and after find is cleared; when a selected issue leaves the list, selection (and the expansion) moves to a neighbouring row and falls to none only when no rows remain (`DESIGN.md` §2.7.2). | A different default changes the one-click path. | RQ1 probe |
 | A12 | Default `maxResults` stays at the owner's stored value; ranking runs only on fetched issues and says so when capped. | A small cap can hide an urgent issue from ranking. | Capped-list notice; RQ3 |
 | A17 | (revised, revision 3; OD7) "Assigned to you" is decided without an extra request per refresh once the identity is known. Cloud: `assignee.accountId` equals the `accountId` from `GET /rest/api/3/myself` (P18), fetched at launch before the first search and on a site or credential change. Server/Data Center: `assignee.name` equals the `X-AUSERNAME` header of the same search response (P19), compared case-insensitively; when the header is absent, the configured username (`jiraServerUsername`, P20, A23) is used, and with no configured username `GET /rest/api/2/myself` (P20) is tried. The identity's digest is cached (A9), so a launch without network keeps it. While unknown, the probe re-runs before each refresh; after 3 consecutive refreshes whose search succeeded but whose probe failed, or at once when the Server answers `/myself` with 401 and gives no header, the account counts as not confirmed (`DESIGN.md` §2.5). Documented for Cloud and Data Center; assumed to hold on older Server releases. | A mismatch would hide the user's own issues from "Needs you"; a too-eager escalation would show "!" on a network blip, which is why only probes beside a successful search count. | Fixture capture per instance type, including one older Server release if available, phase 1; unit tests of the retry policy |
 | A18 | (owner-confirmed, OD9) "Due within the next 2 days" (OD2) means a due date on or before today + 2 local calendar days: today, tomorrow and the day after, plus overdue. | None beyond the local-day reading (A5). | Confirmed by the owner, 2026-12-22 |
@@ -187,10 +202,13 @@ Source: owner decision interviews, 2026-12-22, `elicited (owner)` (relayed summa
 | A21 | Opening JiraBar from Spotlight (⌘Space, "JiraBar", Return) or with `open -a` while it runs delivers the reopen event to `applicationShouldHandleReopen(_:hasVisibleWindows:)`. Apple documents the event for a Finder double-click and the Dock only; JiraBar has no Dock icon. | Without it, the keyboard route to the window (`DESIGN.md` §2.6) does not exist, and the fix-during-build contingency in §15 applies. | Phase 1 (`open -a` against the fixture build), phase 3 keyboard run, phase 6 |
 | A22 | `NWPathMonitor` reports a satisfied path when the network returns after sleep or loss, and an unsatisfied path while there is none. A request sent right after the path returns can still fail (DNS not ready, captive portal). | A recovery refresh may fail once; one delayed retry covers it (`DESIGN.md` §2.7.3). | Phase 6: sleep and wake, Wi-Fi off and on, with the window closed |
 | A23 | On Server, when the response carries no `X-AUSERNAME`, the configured username (`jiraServerUsername`) equals the assignee's `name` (case-insensitive). | If the person signs in with an email or another login name, "Needs you" misses their issues. | Fixture capture on a Server with basic auth, phase 1 |
+| A24 | (revision 4, OD-V2) The window's local key monitor (`NSEvent.addLocalMonitorForEvents(matching:handler:)`, which Apple documents as receiving copies of events "prior to their dispatch", a `nil` return stopping dispatch) sees a typed letter before the list's table view does, so the list's type-select (`NSTableView.allowsTypeSelect`, true by default; SwiftUI exposes no documented way to turn it off) never receives it. Apple also documents that the handler is not called for events consumed by nested tracking loops such as menu tracking, so keys typed in an open menu go to the menu. With an input method that composes text, the first keystroke is taken as its raw character. | A letter that reaches the table jumps the selection instead of opening find. | Phase 1 keyboard run (§7.1 exit check 8), with a Latin layout and with one composing input method |
+| A25 | (revision 4, OD-V1) Moving the selection with ↑↓ while the expansion follows it reads as calm, not as jitter, when the newly selected row's top edge is held in place and the expand and collapse share the system default animation. | Held-arrow scanning would make the list lurch; the fallback (expand only on click or Space) costs one key per issue. | Phase 1 screen recording of held ↓ through `exceptions` and `veryMany` (§7.1 exit check 6) |
+| A26 | (revision 4) With macOS Keyboard navigation on, Tab reaches the "Move to…" and "Open in Jira" buttons inside the expanded list row. Apple documents no key-view rule for controls inside SwiftUI `List` rows. | Without it, those two buttons are reached by → and Return (in both keyboard modes) and by VoiceOver, but not by Tab. | Phase 1 keyboard run with Keyboard navigation on |
 
 ## Blocking facts
 
-None. The owner decided the status item count, the row click, the markers, the "Needs you" rule and the cache (OD1 to OD5), then the status item variants, the identity-unknown treatment, silent background offline failures, the 2-day window and the Help destination (OD6 to OD10), all on 2026-12-22. The final owner decisions of 2026-12-22 then settled dimming while offline inside the budget (OD11) and the top priority names (OD12). The remaining open question in `DESIGN.md` §8 (capped-set guidance, Q9) is nonblocking: it is specified with a recommended answer.
+None. The owner decided the status item count, the row click, the markers, the "Needs you" rule and the cache (OD1 to OD5), then the status item variants, the identity-unknown treatment, silent background offline failures, the 2-day window and the Help destination (OD6 to OD10), all on 2026-12-22. The final owner decisions of 2026-12-22 then settled dimming while offline inside the budget (OD11) and the top priority names (OD12), and the owner's design decisions settled the layout (OD-V1 to OD-V3). The remaining open questions in `DESIGN.md` §8 (capped-set guidance, Q9; the update notice in the gear menu, Q12; overdue red text that misses contrast, Q13) are nonblocking: each is specified with a recommended answer that the prototype builds meanwhile.
 
 ## Frame exit
 

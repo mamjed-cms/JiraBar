@@ -314,7 +314,7 @@
     "packetHash": "sha256:d9478579a3d711a8ab7bdcda81f4a2bd1ffddebe96e465718159bb648094fc6e",
     "stale": true,
     "staleSince": "2026-12-22",
-    "staleReason": "Revision 3 of DESIGN.md, FRAME.md and STRUCTURE.md (plus PRODUCT.md P20, settings/DESIGN.md and a re-frozen REVIEW-PACKET.md) was written after this review to apply F1 to F21 and owner decisions OD6 to OD10 of 2026-12-22. The source and packet hashes above no longer match (the contract is unchanged); this review does not grade revision 3. A rendered follow-up review from the re-frozen REVIEW-PACKET.md, after the phase 1 screenshots exist, replaces it. REVIEW.r2.json is the archived copy of this review."
+    "staleReason": "Revision 3 of DESIGN.md, FRAME.md and STRUCTURE.md (plus PRODUCT.md P20, settings/DESIGN.md and a re-frozen REVIEW-PACKET.md) was written after this review to apply F1 to F21 and owner decisions OD6 to OD10 of 2026-12-22. The source and packet hashes above no longer match (the contract is unchanged); this review does not grade revision 3. A rendered follow-up review from the re-frozen REVIEW-PACKET.md, after the phase 1 screenshots exist, replaces it. REVIEW.r2.json is the archived copy of this review. Still stale at revision 4 (2026-12-22): owner design decisions OD-V1 to OD-V3 redesigned the window's layout (the selected row expands in place, type-to-find, no key on collapsed rows, one header replacing the sync and command rails), and the contract changed (new SHA-256 74d89828d9869007d9275e761bf2af47fe82977ff7e9bb4a7d629018c9ec52f1). This review grades neither revision 3 nor revision 4; a rendered fresh review from the re-frozen REVIEW-PACKET.md, with the snapshot-mode renders attached, replaces it."
   },
   "reviewedAt": "2026-12-22T20:47:34Z"
 }
