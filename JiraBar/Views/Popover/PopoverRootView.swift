@@ -58,7 +58,8 @@ struct PopoverRootView<Model: PopoverModel>: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, DesignTokens.Space.m)
+                    .padding(.leading, DesignTokens.Layout.textLeading)
+                    .padding(.trailing, DesignTokens.Layout.contentInset)
                     .padding(.vertical, DesignTokens.Space.xs)
             }
             if summary.hasUpdate, let url = model.releaseURL {

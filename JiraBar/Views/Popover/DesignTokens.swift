@@ -40,6 +40,9 @@ enum DesignTokens {
         static let statusNameMax = 140.0
         /// The column section titles start in: the stage symbols' leading edge.
         static let titleLeading = gutter
+        /// The window's one text edge: the header, section titles, stage symbols, the statement block
+        /// and the notices start here; marker dots and the done chevron hang in the gutter before it.
+        static let textLeading = contentInset + gutter
         /// The summary's leading edge, which the expanded lines are indented to: gutter, stage symbol
         /// and its gap (46 pt from the window edge).
         static let summaryLeading = gutter + stageSymbol + Space.s

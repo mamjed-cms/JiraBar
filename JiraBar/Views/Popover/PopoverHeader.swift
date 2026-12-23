@@ -2,8 +2,11 @@ import SwiftUI
 
 /// The fixed header (§2.2 order 1 and 2), placed as a `safeAreaBar(edge: .top)` on the list so rows
 /// soften under the system scroll edge effect; no background or divider of its own. The status line
-/// (E3) with C1 and the gear (C3), then the anchor (E10) or, while find is open, the find field (E5)
-/// at the anchor's one-line height. The header never animates except the 150 ms anchor and find swap.
+/// (E3) with C1 and the gear (C3), the controls centred on the status text's first line, then the anchor
+/// (E10) or, while find is open, the find field (E5) on the anchor's one line. The text starts on the
+/// list's text edge, the column the section titles and stage symbols share, so the window reads from one
+/// left edge. Motion: the anchor and the find field cross-fade, status-line text cross-fades, and the
+/// anchor's count rolls in place; nothing in the header moves.
 struct PopoverHeader<Model: PopoverModel>: View {
     @Bindable var model: Model
 
@@ -13,12 +16,13 @@ struct PopoverHeader<Model: PopoverModel>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignTokens.Space.xs) {
-            HStack(alignment: .top, spacing: DesignTokens.Space.s) {
+            HStack(alignment: .firstTextBaseline, spacing: DesignTokens.Space.s) {
                 StatusLineView(line: summary.statusLine)
-                    .padding(.top, DesignTokens.Space.xs)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: DesignTokens.Layout.iconHitArea, alignment: .leading)
                 HeaderButtonView(button: summary.statusLine?.button ?? .none, perform: model.perform)
+                    .centredOnCapitals(DesignTokens.Baseline.footnoteCapCentre)
                 GearMenuButton(model: model)
+                    .centredOnCapitals(DesignTokens.Baseline.footnoteCapCentre)
             }
             ZStack(alignment: .leading) {
                 if summary.isFindOpen {
@@ -29,10 +33,11 @@ struct PopoverHeader<Model: PopoverModel>: View {
                         .transition(.opacity)
                 }
             }
-            .frame(minHeight: 28, alignment: .leading)
-            .animation(reduceMotion ? nil : MotionTokens.crossfade, value: summary.isFindOpen)
+            .frame(minHeight: DesignTokens.Layout.anchorLine, alignment: .leading)
+            .animation(MotionTokens.fade(MotionTokens.crossfade, reduceMotion: reduceMotion), value: summary.isFindOpen)
         }
-        .padding(.horizontal, DesignTokens.Space.m)
+        .padding(.leading, DesignTokens.Layout.textLeading)
+        .padding(.trailing, DesignTokens.Layout.contentInset)
         .padding(.top, DesignTokens.Space.s)
         .padding(.bottom, DesignTokens.Space.m)
     }
@@ -43,6 +48,8 @@ struct PopoverHeader<Model: PopoverModel>: View {
 private struct StatusLineView: View {
     let line: StatusLine?
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         if let line {
             let attention = line.emphasis == .attention
@@ -50,12 +57,14 @@ private struct StatusLineView: View {
                 if let symbol = line.symbol {
                     Image(systemName: symbol)
                         .foregroundStyle(.primary)
+                        .contentTransition(MotionTokens.symbolTransition(reduceMotion: reduceMotion))
                         .accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(line.text)
                         .fontWeight(attention ? .semibold : .regular)
                         .foregroundStyle(attention ? .primary : .secondary)
+                        .contentTransition(.opacity)
                     if let detail = line.detailText {
                         Text(detail)
                             .foregroundStyle(.secondary)
@@ -67,6 +76,7 @@ private struct StatusLineView: View {
             }
             .font(DesignTokens.TypeRole.statusLine)
             .monospacedDigit()
+            .animation(MotionTokens.fade(MotionTokens.crossfade, reduceMotion: reduceMotion), value: line)
             .accessibilityElement(children: .combine)
         } else {
             Color.clear.frame(height: 1).accessibilityHidden(true)

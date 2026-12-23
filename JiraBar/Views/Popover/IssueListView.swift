@@ -104,7 +104,8 @@ private struct ListItemView<Model: PopoverModel>: View {
         switch item {
         case .statement(let statement):
             StatementBlock(statement: statement, perform: model.perform)
-                .padding(.horizontal, DesignTokens.Layout.contentInset)
+                .padding(.leading, DesignTokens.Layout.textLeading)
+                .padding(.trailing, DesignTokens.Layout.contentInset)
                 .padding(.vertical, DesignTokens.Space.xs)
         case .title(let section, let isFirst):
             SectionTitle(section: section, isFirst: isFirst, isSelected: selection == .section(section.id), click: clickTitle(section.id))
@@ -114,7 +115,8 @@ private struct ListItemView<Model: PopoverModel>: View {
                 .accessibilityFocused(accessibilityFocus, equals: row.id)
         case .capped(let notice):
             CappedNoticeRow(notice: notice, perform: model.perform)
-                .padding(.horizontal, DesignTokens.Layout.contentInset)
+                .padding(.leading, DesignTokens.Layout.textLeading)
+                .padding(.trailing, DesignTokens.Layout.contentInset)
         }
     }
 

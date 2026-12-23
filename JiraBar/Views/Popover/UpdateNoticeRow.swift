@@ -12,7 +12,8 @@ struct UpdateNoticeRow: View {
                 .font(.footnote)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, DesignTokens.Space.m)
+        .padding(.leading, DesignTokens.Layout.textLeading)
+        .padding(.trailing, DesignTokens.Layout.contentInset)
         .padding(.bottom, DesignTokens.Space.s)
     }
 
