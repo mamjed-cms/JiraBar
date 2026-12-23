@@ -124,11 +124,13 @@ struct PopoverSummaryCopyTests {
         #expect(summary.row(.issue("WEB-42"))?.showsPriorityMark == true)
     }
 
-    @Test("Red, or the Q13 badge, never sits on the selection highlight")
-    func theSelectedRowIsNeverAlert() {
+    @Test("The selected overdue row keeps the Q13 badge form; the soft highlight never inverts it")
+    func theSelectedRowKeepsTheOverdueForm() {
         let summary = TestPopover.summary(issues)
         #expect(summary.selection == .issue("ABC-123"))
-        #expect(summary.row(.issue("ABC-123"))?.trailing == .due(text: "1d late", isAlert: false))
+        #expect(summary.row(.issue("ABC-123"))?.trailing == .due(text: "1d late", isAlert: true))
+        // Still never outside "Needs you": a colleague's overdue issue stays plain.
+        #expect(summary.row(.issue("WEB-42"))?.trailing == .due(text: "2d late", isAlert: false))
     }
 
     @Test func rowAccessibilityLabels() throws {

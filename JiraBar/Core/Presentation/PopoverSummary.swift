@@ -186,15 +186,10 @@ private struct Builder {
             selection = nil
         }
 
-        // Red (or the Q13 badge) only on an unselected row; rows of collapsed sections are emptied.
-        for index in sections.indices {
-            sections[index].rows = sections[index].isCollapsed ? [] : sections[index].rows.map { row in
-                var row = row
-                if case .due(let text, true)? = row.trailing, row.id == selection {
-                    row.trailing = .due(text: text, isAlert: false)
-                }
-                return row
-            }
+        // Rows of collapsed sections are emptied. The overdue form (Q13) stays on the selected row: the
+        // soft selection highlight leaves the row's colours as they are, so it never inverts the text.
+        for index in sections.indices where sections[index].isCollapsed {
+            sections[index].rows = []
         }
 
         let (anchor, stateStatement) = anchorAndStatement()

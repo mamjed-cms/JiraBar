@@ -102,7 +102,7 @@ struct StatementContent: Hashable, Sendable {
 
 /// The trailing item of a collapsed row: the due label (§4.4) or, in find results, the key (OD-V3).
 enum RowTrailing: Hashable, Sendable {
-    /// `isAlert`: overdue, in "Needs you", and not selected (§2.2 order 5, §8 Q13).
+    /// `isAlert`: overdue and in "Needs you", selected or not (§2.2 order 5, §8 Q13, §16).
     case due(text: String, isAlert: Bool)
     case key(String)
 }
