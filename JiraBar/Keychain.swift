@@ -45,6 +45,9 @@ struct KeychainStorage: DynamicProperty {
     }
     
     var projectedValue: Binding<String> { $observable.value }
+
+    /// True when the latest write to the Keychain failed (settings §3.1 Keychain write failed).
+    var lastWriteFailed: Bool { !observable.lastWriteSucceeded }
 }
 
 private class ObservableString: ObservableObject {
@@ -77,11 +80,14 @@ private class ObservableString: ObservableObject {
         
         set {
             objectWillChange.send()
-            secret.set(newValue) { [key] error in
+            lastWriteSucceeded = secret.set(newValue) { [key] error in
                 logger.error("Keychain write failed for \(key.keyName, privacy: .public): \(error.localizedDescription, privacy: .public)")
             }
         }
     }
+
+    /// The result of the latest write; a failed write keeps the previously cached value.
+    private(set) var lastWriteSucceeded = true
 }
 
 struct KeychainAccessKey: Hashable {

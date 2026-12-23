@@ -40,9 +40,10 @@ struct SettingsSession: Hashable, Sendable {
         return site || url
     }
 
-    /// Any other setting saved as it changes (picker, email, username, secrets).
+    /// Any other setting, saved as it changes (picker, email, username, secrets). The email and
+    /// username keep their debounced field, which flushes a pending edit when the window closes, as
+    /// before; only the three drafts are discarded on close.
     mutating func update(_ change: (inout SavedSettings) -> Void) {
-        guard !draft.isClosing else { return }
         change(&saved)
     }
 

@@ -81,7 +81,8 @@ enum FacetListState: Hashable, Sendable {
         case .unreadable: self = .unreadable
         case .rateLimited(let retryAt): self = .rateLimited(retryAt: retryAt)
         case .signInRejected: self = .needsSignIn
-        case .queryRejected, .invalidSite: self = .failed(code: 400)
+        case .invalidSite: self = .notAvailable
+        case .queryRejected: self = .failed(code: 400)
         }
     }
 
