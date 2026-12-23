@@ -5,7 +5,7 @@ import Foundation
 ///
 /// The issue window's `SyncFailure` has no rate-limited cause yet (cross-surface note 5, DESIGN §12),
 /// so Settings classifies with this type and maps a `SyncFailure` into it.
-enum CheckFailure: Hashable, Sendable {
+enum CheckFailure: Error, Hashable, Sendable {
     case offline
     /// DNS failure, connection failure or timeout: one class, retryable.
     case unreachable

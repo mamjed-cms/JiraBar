@@ -49,7 +49,7 @@ public class JiraClient {
         }
     }
 
-    private func authHeaders() -> HTTPHeaders {
+    func authHeaders() -> HTTPHeaders {
         HTTPHeaders(JiraAuth.headers(
             instanceType: instanceType,
             serverAuthType: serverAuthType,
@@ -88,7 +88,8 @@ public class JiraClient {
                         completion(.success(response))
                     case .failure(let error):
                         logger.error("Request failed: \(error.localizedDescription, privacy: .private)")
-                        completion(.failure(error))
+                        // Same description as before (notifications are unchanged); Settings reads the details.
+                        completion(.failure(JiraRequestFailure(response: response, error: error)))
                     }
                 }
             }

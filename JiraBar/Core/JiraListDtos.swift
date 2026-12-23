@@ -44,6 +44,16 @@ struct JiraStatusCategoryDto: Codable, Hashable, Sendable {
     var name: String
 }
 
+/// A search response read only for its shape (the save check and "Check connection", A13, A36):
+/// a login page or other JSON fails to decode and is unreadable (SF-04). Never a count.
+struct JiraSearchCheckDto: Decodable, Hashable, Sendable {
+    struct AnyIssue: Decodable, Hashable, Sendable {
+        init(from decoder: any Decoder) throws {}
+    }
+
+    var issues: [AnyIssue]
+}
+
 /// `GET /myself`: Cloud's `accountId`, Server's `name` (`menu-bar-popover` §2.5).
 struct JiraMyselfDto: Codable, Hashable, Sendable {
     var accountId: String?
