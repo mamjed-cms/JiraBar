@@ -15,6 +15,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Built on first use (the first refresh at launch), so fixture mode never constructs it.
     lazy var jiraClient = JiraClient()
+    /// The connection gate and the latest refreshes and checks, for Settings (settings DESIGN §2.6).
+    /// Built with the first refresh at launch: settings unchanged since an earlier run are trusted.
+    lazy var connection = ConnectionMonitor(launchKey: SavedSettings.load().key)
 
     var statusBarItem: NSStatusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let menu: NSMenu = NSMenu()
@@ -29,7 +32,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     /// Throttles error notifications from background refreshes.
     var notificationGate = NotificationGate()
     
-    var preferencesWindow: NSWindow?
+    var settingsWindowController: SettingsWindowController?
     var aboutWindow: NSWindow?
 
     #if DEBUG
@@ -84,16 +87,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
 extension AppDelegate {
     /// (Re)creates the repeating refresh timer and fires it once immediately.
-    /// Called at launch and when the Preferences window closes.
+    /// Called at launch and when the Settings window closes; that close refresh reads the saved values
+    /// only and is never gated (OD-Q14).
     func scheduleRefreshTimer() {
         timer?.invalidate()
         let newTimer = Timer(timeInterval: RefreshInterval.seconds(forMinutes: refreshRate), repeats: true) { [weak self] _ in
             // The timer is added to the main run loop, so this always runs on the main thread.
-            MainActor.assumeIsolated { self?.refreshMenu() }
+            MainActor.assumeIsolated { self?.timerFired() }
         }
         RunLoop.main.add(newTimer, forMode: .common)
         timer = newTimer
-        newTimer.fire()
+        // The launch and close refreshes run at once and are never gated (OD-Q14).
+        refreshMenu()
     }
     
     /// The "Refresh" menu item: a user-initiated refresh always reports a failure.
@@ -102,10 +107,26 @@ extension AppDelegate {
         refreshMenu(userInitiated: true)
     }
 
+    /// While Settings is open, the timer skips a configuration no check or refresh has succeeded with
+    /// (settings DESIGN §2.6). Closed, it always refreshes.
+    private func timerFired() {
+        guard connection.allowsTimerRefresh else {
+            logger.debug("Skipping timer refresh: Settings is open with unchecked settings")
+            return
+        }
+        refreshMenu()
+    }
+
     func refreshMenu(userInitiated: Bool = false) {
         logger.debug("Refreshing menu")
         refreshGeneration += 1
         let generation = refreshGeneration
+        // What Settings shows about this refresh: the saved configuration and the query it runs.
+        let key = SavedSettings.load().key
+        let query = DefaultQuery.effective(jql)
+        let limit = ResultLimit.parse(jiraClient.maxResults)
+        let instance = jiraClient.instanceType
+        connection.refreshStarted()
         
         jiraClient.getIssuesByJql() { result in
             // A newer refresh has started; its result will replace the menu, so drop this one.
@@ -119,7 +140,11 @@ extension AppDelegate {
                 response = resp
                 self.hasLoadedOnce = true
                 self.notificationGate.recordSuccess()
+                let count = resp.issues?.count ?? 0
+                let isCapped = resp.isLast == false || (resp.total.map { $0 > count } ?? false)
+                self.connection.refreshSucceeded(key: key, query: query, count: count, isCapped: isCapped, limit: limit)
             case .failure(let error):
+                self.connection.refreshFailed(JiraRequestFailure.classify(error, instance: instance), key: key, query: query)
                 // Always record in the gate so later timer refreshes don't repeat this message.
                 let gateAllows = self.notificationGate.shouldNotify(message: error.localizedDescription, generation: generation)
                 if gateAllows || userInitiated {
@@ -260,37 +285,23 @@ extension AppDelegate {
         NSWorkspace.shared.open(url)
     }
     
+    /// The menu's "Preferences..." (⌘,) item opens the Settings window.
     @objc
     func openPreferencesWindow(_ sender: Any?) {
-        logger.debug("Open preferences window")
-        if let existing = preferencesWindow {
-            existing.makeKeyAndOrderFront(nil)
-            NSApplication.shared.activate(ignoringOtherApps: true)
+        openSettingsWindow(focus: nil)
+    }
+
+    /// Opens Settings, or brings the open window forward (P13), focusing `focus` when a remedy asks.
+    func openSettingsWindow(focus: SettingsFocus?) {
+        logger.debug("Open settings window")
+        if let existing = settingsWindowController {
+            existing.present(focus: focus)
             return
         }
-        let contentView = PreferencesView()
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 100, height: 100),
-            styleMask: [.closable, .titled],
-            backing: .buffered,
-            defer: false
-        )
-        window.isReleasedWhenClosed = false
-        preferencesWindow = window
-        
-        window.title = "Preferences"
-        window.contentView = NSHostingView(rootView: contentView)
-        window.makeKeyAndOrderFront(nil)
-        window.styleMask.remove(.resizable)
-        
-        // allow the preference window can be focused automatically when opened
-        NSApplication.shared.activate(ignoringOtherApps: true)
-        
-        let controller = NSWindowController(window: window)
+        let controller = SettingsWindowController(model: SettingsModel(connection: connection, focus: focus))
+        settingsWindowController = controller
         controller.showWindow(self)
-        
-        window.center()
-        window.orderFrontRegardless()
+        controller.present(focus: nil)
     }
     
     @objc
@@ -335,9 +346,11 @@ extension AppDelegate {
     @objc
     func windowClosed(notification: NSNotification) {
         guard let window = notification.object as? NSWindow else { return }
-        if window === preferencesWindow {
-            // Forget the closed window so the next open builds a fresh one, as before.
-            preferencesWindow = nil
+        if window === settingsWindowController?.window {
+            // Forget the closed window and its drafts so the next open builds a fresh one, then refresh
+            // with the saved values only (P2, OD-Q14).
+            settingsWindowController = nil
+            connection.isSettingsOpen = false
             scheduleRefreshTimer()
         } else if window === aboutWindow {
             aboutWindow = nil
