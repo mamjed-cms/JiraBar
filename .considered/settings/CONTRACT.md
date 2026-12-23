@@ -31,8 +31,8 @@ ACTIONS:
   S3 tertiary "Get API token" safe
   S3 tertiary "Edit in Jira" safe
   S3 tertiary "Remove saved filter" reversible
-  S4 overflow "Undo" safe
+  S4 overflow "Put back query" safe
   S4 overflow "Try again" safe
   S4 overflow "Start over" reversible
-DELETED:    centered form with spacers - the grouped form is the system settings layout; icon-only Test result - replaced by a text judgment with a time; Preferences window title - macOS names this window App Name Settings; an empty query as a setup problem - an empty query runs My open issues (OD-Q7); Filters or JQL switch - raw JQL lives only under a collapsed Advanced disclosure (OD-Q6); fixed Assigned to You row - Assigned to is a facet (OD-Q2); Sort by filter - not an owner facet, the builder sorts newest updated first; Preview in Jira - replaced by Edit in Jira (OD-Q5); live match count - declined by the owner; Replace Query alert - a replacement applies with a receipt that names what it removed, and Undo
+DELETED:    centered form with spacers - the grouped form is the system settings layout; icon-only Test result - replaced by a text judgment with a time; Preferences window title - macOS names this window App Name Settings; an empty query as a setup problem - an empty query runs My open issues (OD-Q7); Filters or JQL switch - raw JQL lives only under a collapsed Advanced disclosure (OD-Q6); fixed Assigned to You row - Assigned to is a facet (OD-Q2); Sort by filter - not an owner facet, the builder sorts newest updated first; Preview in Jira - replaced by Edit in Jira (OD-Q5); live match count - declined by the owner; Replace Query alert - a replacement applies with a receipt that names what it replaced, and Put back query; Undo label - replaced by Put back query, which names its object and stays until the window closes; Jira search section header - its rows join the Issues section after the filters; Updates section header - renamed Refresh, so updated names only the issue field and the last update
 ROLL:       exception-feed, overview-and-drill, status-first, bbc-ceefax-level-one, cns-ghj4ft77/0
