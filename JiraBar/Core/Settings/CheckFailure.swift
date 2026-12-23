@@ -3,8 +3,8 @@ import Foundation
 /// Why a check, a list, the save check or a refresh failed, one class per cause (settings DESIGN §6
 /// `SyncFailure`, SF-01 to SF-04). §3.1, §3.3 and §3.4 copy all key off it.
 ///
-/// The issue window's `SyncFailure` has no rate-limited cause yet (cross-surface note 5, DESIGN §12),
-/// so Settings classifies with this type and maps a `SyncFailure` into it.
+/// The refresh classifies with the shared `SyncFailure` (which carries the rate-limited cause,
+/// cross-surface note 5) and Settings maps it into this type with `init(_:body:)`.
 enum CheckFailure: Error, Hashable, Sendable {
     case offline
     /// DNS failure, connection failure or timeout: one class, retryable.
@@ -22,7 +22,7 @@ enum CheckFailure: Error, Hashable, Sendable {
     case invalidSite
 
     /// The 60 s wait when a 429 carries no usable `Retry-After` (A41).
-    static let defaultRetryDelay: TimeInterval = 60
+    static let defaultRetryDelay: TimeInterval = SyncFailure.defaultRetryDelay
 
     /// Offline, unreachable, server error, unreadable and rate limited: the failure causes of failed
     /// past budget (6) and failed within budget (8).
@@ -78,11 +78,7 @@ enum CheckFailure: Error, Hashable, Sendable {
 
     /// `Retry-After` read as whole seconds; 60 s when it is missing or unusable (A41).
     static func retryAt(header: String?, now: Date) -> Date {
-        let trimmed = header?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if let seconds = Int(trimmed), seconds >= 0 {
-            return now.addingTimeInterval(TimeInterval(seconds))
-        }
-        return now.addingTimeInterval(defaultRetryDelay)
+        SyncFailure.retryAt(header: header, now: now)
     }
 
     /// Every message in Jira's error body: `errorMessages`, then each field error, in order.
@@ -111,16 +107,20 @@ enum CheckFailure: Error, Hashable, Sendable {
         }
     }
 
-    /// The issue window's failure in this class.
-    init(_ failure: SyncFailure) {
+    /// The shared refresh failure in this class. `body`, when given, supplies every message of a
+    /// rejected query (P16); without it the one message `SyncFailure` keeps is used.
+    init(_ failure: SyncFailure, body: Data? = nil) {
         switch failure {
         case .offline: self = .offline
         case .hostUnreachable: self = .unreachable
         case .signInRejected(let rejection): self = .signInRejected(rejection)
-        case .queryRejected(let message): self = .queryRejected(message.map { [$0] } ?? [])
+        case .queryRejected(let message):
+            let all = Self.messages(from: body)
+            self = .queryRejected(all.isEmpty ? (message.map { [$0] } ?? []) : all)
         case .invalidConfiguration: self = .invalidSite
         case .server(let code): self = .serverError(code)
         case .unreadable: self = .unreadable
+        case .rateLimited(let retryAt): self = .rateLimited(retryAt: retryAt)
         }
     }
 }

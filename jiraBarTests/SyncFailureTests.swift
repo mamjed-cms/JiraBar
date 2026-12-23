@@ -8,7 +8,9 @@ struct SyncFailureTests {
         body: String? = nil,
         header: String? = nil,
         pathSatisfied: Bool = true,
-        instance: JiraInstanceType = .cloud
+        instance: JiraInstanceType = .cloud,
+        retryAfter: String? = nil,
+        decodes: Bool = true
     ) -> SyncFailure? {
         SyncFailure.classify(
             statusCode: status,
@@ -16,9 +18,14 @@ struct SyncFailureTests {
             body: body.map { Data($0.utf8) },
             usernameHeader: header,
             pathSatisfied: pathSatisfied,
-            instance: instance
+            instance: instance,
+            retryAfter: retryAfter,
+            decodes: decodes,
+            now: Self.now
         )
     }
+
+    private static let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     @Test func successIsNil() {
         #expect(classify(status: 200) == nil)
@@ -83,5 +90,30 @@ struct SyncFailureTests {
         #expect(failures.sorted { $0.actionOrder < $1.actionOrder }.first == .signInRejected(.unauthorized))
         #expect(SyncFailure.offline.needsAction == false)
         #expect(SyncFailure.server(code: 500).needsAction == false)
+    }
+
+    @Test("429 waits for Retry-After, or 60 s when it is missing or unusable (A41)")
+    func rateLimited() {
+        #expect(classify(status: 429, retryAfter: "30") == .rateLimited(retryAt: Self.now.addingTimeInterval(30)))
+        #expect(classify(status: 429) == .rateLimited(retryAt: Self.now.addingTimeInterval(60)))
+        #expect(classify(status: 429, retryAfter: "soon") == .rateLimited(retryAt: Self.now.addingTimeInterval(60)))
+        let limited = SyncFailure.rateLimited(retryAt: Self.now)
+        #expect(limited.needsAction == false)
+        #expect(limited.isConnectivity == false)
+    }
+
+    @Test func undecodableSuccessIsUnreadable() {
+        #expect(classify(status: 200, decodes: false) == .unreadable)
+    }
+
+    @Test("Settings reads the shared failure, rate limited and every query message included")
+    func checkFailureConversion() {
+        let retryAt = Self.now.addingTimeInterval(30)
+        #expect(CheckFailure(.rateLimited(retryAt: retryAt)) == .rateLimited(retryAt: retryAt))
+        #expect(CheckFailure(.server(code: 503)) == .serverError(503))
+        #expect(CheckFailure(.hostUnreachable) == .unreachable)
+        let body = Data(#"{"errorMessages":["First.","Second."],"errors":{"project":"Third."}}"#.utf8)
+        #expect(CheckFailure(.queryRejected(message: "First."), body: body) == .queryRejected(["First.", "Second.", "Third."]))
+        #expect(CheckFailure(.queryRejected(message: "First.")) == .queryRejected(["First."]))
     }
 }

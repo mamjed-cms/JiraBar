@@ -31,6 +31,12 @@ struct Fields: Codable {
     var issuetype: IssueType
     var project: Project
     var assignee: User?
+    /// `priority.name` drives the ranking (§2.5); absent when the instance has no priority field.
+    var priority: NamedValue?
+    /// `yyyy-MM-dd`, a local calendar day.
+    var duedate: String?
+    /// Last changed in Jira (R1), `yyyy-MM-dd'T'HH:mm:ss.SSSZ`.
+    var updated: String?
     
     enum CodingKeys: String, CodingKey {
         case summary
@@ -38,16 +44,31 @@ struct Fields: Codable {
         case issuetype
         case project
         case assignee
+        case priority
+        case duedate
+        case updated
     }
+}
+
+/// A Jira object read for its name only, such as `priority`.
+struct NamedValue: Codable {
+    var name: String?
+}
+
+/// `status.statusCategory`: its `key` is `new`, `indeterminate` or `done`.
+struct StatusCategory: Codable {
+    var key: String?
 }
 
 struct IssueStatus: Codable {
     var name: String
     var iconUrl: URL?
+    var statusCategory: StatusCategory?
     
     enum CodingKeys: String, CodingKey {
         case name
         case iconUrl
+        case statusCategory
     }
 }
 
@@ -68,13 +89,23 @@ struct Project: Codable {
 }
 
 struct User: Codable {
+    /// Server/Data Center username.
     var name: String?
     var displayName: String
+    /// Cloud account identifier (P18).
+    var accountId: String?
     
     enum CodingKeys: String, CodingKey {
         case name
         case displayName
+        case accountId
     }
+}
+
+/// `GET /rest/api/3/myself` (Cloud, `accountId`) or `GET /rest/api/2/myself` (Server, `name`).
+struct JiraMyself: Codable {
+    var accountId: String?
+    var name: String?
 }
 
 //
@@ -83,11 +114,19 @@ struct User: Codable {
 struct Transition: Codable {
     var name: String
     var id: String
+    /// The status the transition leads to (P17), from the same `expand=transitions` payload.
+    var to: TransitionTarget?
     
     enum CodingKeys: String, CodingKey {
         case name
         case id
+        case to
     }
+}
+
+struct TransitionTarget: Codable {
+    var name: String?
+    var statusCategory: StatusCategory?
 }
 
 //

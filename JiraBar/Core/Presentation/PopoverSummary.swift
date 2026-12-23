@@ -455,6 +455,9 @@ private struct Builder {
         case .unreadable:
             DetailStatement(kind: .unavailable, title: PopoverCopy.unreadableTitle,
                             lines: [PopoverCopy.tryLaterLine], buttons: [tryAgainButton])
+        case .rateLimited:
+            DetailStatement(kind: .unavailable, title: PopoverCopy.failureCause(failure, site: site),
+                            lines: [PopoverCopy.tryLaterLine], buttons: [tryAgainButton])
         case .signInRejected(let rejection):
             DetailStatement(
                 kind: .unavailable,

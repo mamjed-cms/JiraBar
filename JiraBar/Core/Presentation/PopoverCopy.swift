@@ -99,6 +99,7 @@ enum PopoverCopy {
         case .hostUnreachable: "Can't reach \(site)"
         case .server(let code): "Jira returned an error (\(code))"
         case .unreadable: "Jira sent a response JiraBar couldn't read"
+        case .rateLimited: "Jira asked JiraBar to slow down"
         case .signInRejected, .queryRejected, .invalidConfiguration: "Jira returned an error"
         }
     }

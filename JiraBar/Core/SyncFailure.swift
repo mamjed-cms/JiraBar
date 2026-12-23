@@ -20,12 +20,18 @@ enum SyncFailure: Hashable, Sendable {
     case invalidConfiguration
     case server(code: Int)
     case unreadable
+    /// HTTP 429: Jira asked JiraBar to slow down until `retryAt` (`Retry-After`, P28, A41). A failure
+    /// cause beside offline, unreachable, server error and unreadable (settings cross-surface note 5).
+    case rateLimited(retryAt: Date)
+
+    /// The wait when a 429 carries no usable `Retry-After` (A41).
+    static let defaultRetryDelay: TimeInterval = 60
 
     /// Sign-in rejected, query rejected or invalid site: precedence level 1, "!" (§3).
     var needsAction: Bool {
         switch self {
         case .signInRejected, .queryRejected, .invalidConfiguration: true
-        case .offline, .hostUnreachable, .server, .unreadable: false
+        case .offline, .hostUnreachable, .server, .unreadable, .rateLimited: false
         }
     }
 
@@ -35,7 +41,15 @@ enum SyncFailure: Hashable, Sendable {
         case .signInRejected: 0
         case .queryRejected: 1
         case .invalidConfiguration: 2
-        case .offline, .hostUnreachable, .server, .unreadable: 3
+        case .offline, .hostUnreachable, .server, .unreadable, .rateLimited: 3
+        }
+    }
+
+    /// Offline or unreachable: the causes a wake or network-return refresh retries once (§2.7.3).
+    var isConnectivity: Bool {
+        switch self {
+        case .offline, .hostUnreachable: true
+        default: false
         }
     }
 
@@ -43,15 +57,19 @@ enum SyncFailure: Hashable, Sendable {
     ///
     /// - An unsatisfied network path makes any network error offline (§2.7.3).
     /// - 401 is a rejected sign-in; on Server, 403 is too (P16). 400 is a rejected query (P16).
+    /// - 429 is rate limited until its `Retry-After` time, 60 s when it is missing or unusable (A41).
     /// - 5xx and any other non-2xx status are a server error carrying its code.
-    /// - A response body that does not decode is classified by the caller as `.unreadable`.
+    /// - A 2xx body that did not decode (`decodes == false`) is unreadable.
     static func classify(
         statusCode: Int?,
         urlErrorCode: Int?,
         body: Data?,
         usernameHeader: String?,
         pathSatisfied: Bool,
-        instance: JiraInstanceType
+        instance: JiraInstanceType,
+        retryAfter: String? = nil,
+        decodes: Bool = true,
+        now: Date = Date()
     ) -> SyncFailure? {
         if let urlErrorCode {
             return pathSatisfied ? classify(urlErrorCode: urlErrorCode) : .offline
@@ -65,16 +83,27 @@ enum SyncFailure: Hashable, Sendable {
                case .anonymous = SignedInIdentity.reading(serverUsernameHeader: usernameHeader) {
                 return .signInRejected(.anonymous)
             }
-            return nil
+            return decodes ? nil : .unreadable
         case 401:
             return .signInRejected(.unauthorized)
         case 403 where instance == .server:
             return .signInRejected(.refused)
         case 400:
             return .queryRejected(message: JiraErrorBody.decode(body)?.firstMessage)
+        case 429:
+            return .rateLimited(retryAt: retryAt(header: retryAfter, now: now))
         default:
             return .server(code: statusCode)
         }
+    }
+
+    /// `Retry-After` read as whole seconds; 60 s when it is missing or unusable (A41).
+    static func retryAt(header: String?, now: Date) -> Date {
+        let trimmed = header?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if let seconds = Int(trimmed), seconds >= 0 {
+            return now.addingTimeInterval(TimeInterval(seconds))
+        }
+        return now.addingTimeInterval(defaultRetryDelay)
     }
 
     private static func classify(urlErrorCode: Int) -> SyncFailure {
