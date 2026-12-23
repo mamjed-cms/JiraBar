@@ -39,6 +39,17 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     func applicationDidFinishLaunching(_ aNotification: Notification) {
         #if DEBUG
+        if let snapshot = FixtureSnapshotOptions.parse(ProcessInfo.processInfo.arguments) {
+            NSApp.setActivationPolicy(.accessory)
+            switch snapshot {
+            case .invalid(let message):
+                FileHandle.standardError.write(Data((message + "\n").utf8))
+                exit(FixtureSnapshotOptions.usageExitStatus)
+            case .run(let options):
+                Task { @MainActor in await FixtureSnapshot.run(options) }
+            }
+            return
+        }
         if let command = FixtureLaunchOptions.parse(ProcessInfo.processInfo.arguments) {
             startFixtureMode(command)
             return
