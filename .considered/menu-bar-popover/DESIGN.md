@@ -597,11 +597,14 @@ Owner design decisions, 2026-12-22 (`elicited (owner)`; `FRAME.md` OD-V1 to OD-V
 - **Find.** Resolved (OD-V2): no field at rest; typing a letter or ⌘F opens it in the anchor's place; Esc clears it and restores the anchor. Declined: an always-present find field.
 - **Keys on rows.** Resolved (OD-V3): no key on collapsed rows; the key shows in the expanded row and in find results. Declined: the key trailing on every row.
 
+Owner decisions, 2026-12-22 (`elicited (owner)`; `FRAME.md` OD-Q12, OD-Q13), for the production build:
+
+12. **"New version available" in the gear menu.** Resolved (OD-Q12): when an update exists it is also the gear menu's last item, below Quit. Declined: the menu ends with Quit.
+13. **Overdue red text that misses contrast.** Resolved (OD-Q13): red text is built first and measured by a unit test (`OverdueContrastTests`, resolved `systemRed` on the popover background stand-in `windowBackgroundColor`, light and dark); under 4.5:1 the label ships in `.primary` semibold with a small red `calendar.badge.exclamationmark` before it. Measured 2026-12-23: light 3.57:1, dark 4.86:1, so the badge form ships (`OverdueDueStyle.shipped`). A live capture on the Liquid Glass popover over a wallpaper is still owed (§14). Declined: red text accepted under 4.5:1.
+
 ### Open
 
 9. **Capped sets.** Recommended: while the set is capped, Settings adds one line under "Show up to … issues": "Raise the limit, or sort your query by due date, so “Needs you” sees your most urgent issues." Alternative: no guidance beyond the existing capped notice.
-12. **"New version available" in the gear menu.** The menu you listed ends with Quit. Recommended (built meanwhile): add "New version available" as the gear menu's last item, only when a newer release exists, as revision 3's More menu did: it keeps your rule that the update notice comes last, and it is the only keyboard path to the update row when macOS Keyboard navigation is off. Alternative: the menu ends with Quit, and the update row is reached only by pointer or Tab.
-13. **Overdue red text that misses contrast.** You asked for the trailing due in red when overdue. System red as small text is likely to measure under 4.5:1 on the light popover material. Recommended: build red text (your version) and measure it in phase 1 (§7.1 exit check 9); if it fails, keep "1d late" in `.primary` semibold and put the red on a small `calendar.badge.exclamationmark` symbol before it (revision 3's encoding). Alternative: keep red text and accept the contrast shortfall in the light appearance. Nothing switches without your choice.
 
 ## 9. Outcomes served
 

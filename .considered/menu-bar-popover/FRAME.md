@@ -181,6 +181,13 @@ Source: owner design decision, 2026-12-22, `elicited (owner)`. The owner judged 
 | OD-V2 | Type-to-find. There is no find field at rest; typing a letter or ⌘F swaps the header anchor for a find field, and Esc clears it and restores the anchor. Find still matches issue keys and summaries, and the existing selection and Return rules still apply. | `DESIGN.md` §2.6, §2.7.7, §2.7.10, D13; A24. Digits open find too, so the list's type-select never receives a printable key. |
 | OD-V3 | The issue key is not on collapsed rows. It shows in the expanded row and in find results. | `DESIGN.md` §2.2, §4.4, §5 A11Y-05 (the row's accessibility label carries the key and the reason) |
 
+Owner decisions, 2026-12-22 (`elicited (owner)`), resolving `DESIGN.md` §8 Q12 and Q13 for the production build:
+
+| ID | Decision | Treatment in this surface |
+| --- | --- | --- |
+| OD-Q12 | When an update exists, "New version available" is also the last gear menu item, below Quit. | `DESIGN.md` §2.2 order 1, §8 Q12; `PopoverMenus.gear` |
+| OD-Q13 | Build the overdue due label in system red, then measure the resolved `systemRed` against the popover background in light and dark with a unit test; under 4.5:1, ship `.primary` semibold text with a small red `calendar.badge.exclamationmark` before it. Measured 2026-12-23 on `windowBackgroundColor` (the snapshot backdrop): light 3.57:1, dark 4.86:1, so the badge form ships. | `DESIGN.md` §2.2 order 5, §5 A11Y-01, §8 Q13; `OverdueDueStyle`, `OverdueContrastTests`, `DueLabel` |
+
 ## Assumptions
 
 | ID | Assumption | Impact | Validation path |
