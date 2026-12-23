@@ -11,27 +11,19 @@ private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "JiraBar"
 class AppDelegate: NSObject, NSApplicationDelegate {
 
     @Default(.refreshRate) var refreshRate
-    @Default(.jql) var jql
 
-    /// Built on first use (the first refresh at launch), so fixture mode never constructs it.
+    /// Built on first use (the store at launch), so fixture mode never constructs it.
     lazy var jiraClient = JiraClient()
     /// The connection gate and the latest refreshes and checks, for Settings (settings DESIGN §2.6).
-    /// Built with the first refresh at launch: settings unchanged since an earlier run are trusted.
+    /// Built with the store at launch: settings unchanged since an earlier run are trusted.
     lazy var connection = ConnectionMonitor(launchKey: SavedSettings.load().key)
 
     var statusBarItem: NSStatusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    let menu: NSMenu = NSMenu()
 
+    /// The issue window's data and refresh path (§6.4); `nil` in fixture and snapshot modes.
+    var store: IssueStore?
     var timer: Timer? = nil
-    /// True once a refresh has succeeded; until then a failed refresh shows the empty ("0") state.
-    var hasLoadedOnce = false
-    /// Release page of a newer version, set when the launch update check finds one.
-    var latestReleaseURL: URL?
-    /// Incremented on every refresh; identifies which refresh a completion belongs to.
-    var refreshGeneration = 0
-    /// Throttles error notifications from background refreshes.
-    var notificationGate = NotificationGate()
-    
+
     var settingsWindowController: SettingsWindowController?
     var aboutWindow: NSWindow?
 
@@ -59,19 +51,19 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
         #endif
         NotificationCenter.default.addObserver(self, selector: #selector(AppDelegate.windowClosed), name: NSWindow.willCloseNotification, object: nil)
-        guard let statusButton = statusBarItem.button else { return }
-        let icon = NSImage(named: "mark-gradient-white-jira")
-        icon?.size = NSSize(width: 18, height: 18)
-        icon?.isTemplate = true
-        statusButton.image = icon
-        statusButton.imagePosition = NSControl.ImagePosition.imageLeft
-        
-        statusBarItem.menu = menu
-        
-        scheduleRefreshTimer()
-        
         NSApp.setActivationPolicy(.accessory)
-        
+
+        // The status item shows the needs-you count and opens the issue window; the old NSMenu is gone.
+        let store = IssueStore(
+            client: jiraClient,
+            connection: connection,
+            openSettings: { [weak self] focus in self?.openSettingsWindow(focus: focus) },
+            openAbout: { [weak self] in self?.openAboutWindow(nil) }
+        )
+        self.store = store
+        store.start(statusItem: statusBarItem)
+        scheduleRefreshTimer(refreshNow: false)
+
         checkForUpdates()
     }
 
@@ -83,13 +75,27 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
+    /// Finder or Spotlight reopen always shows the reopen panel, never anchored to the status item
+    /// (§2.1, D10).
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        #if DEBUG
+        if let fixtureSession {
+            fixtureSession.showReopenPanel()
+            return false
+        }
+        #endif
+        guard let store else { return true }
+        store.session.showReopenPanel()
+        return false
+    }
+
 }
 
 extension AppDelegate {
-    /// (Re)creates the repeating refresh timer and fires it once immediately.
-    /// Called at launch and when the Settings window closes; that close refresh reads the saved values
-    /// only and is never gated (OD-Q14).
-    func scheduleRefreshTimer() {
+    /// (Re)creates the repeating refresh timer. At launch the store has already started its first
+    /// refresh; when the Settings window closes the refresh reads the saved values only and is never
+    /// gated (OD-Q14).
+    func scheduleRefreshTimer(refreshNow: Bool = true) {
         timer?.invalidate()
         let newTimer = Timer(timeInterval: RefreshInterval.seconds(forMinutes: refreshRate), repeats: true) { [weak self] _ in
             // The timer is added to the main run loop, so this always runs on the main thread.
@@ -97,14 +103,7 @@ extension AppDelegate {
         }
         RunLoop.main.add(newTimer, forMode: .common)
         timer = newTimer
-        // The launch and close refreshes run at once and are never gated (OD-Q14).
-        refreshMenu()
-    }
-    
-    /// The "Refresh" menu item: a user-initiated refresh always reports a failure.
-    @objc
-    func manualRefresh(_ sender: Any?) {
-        refreshMenu(userInitiated: true)
+        if refreshNow { store?.refresh(trigger: .settingsClosed) }
     }
 
     /// While Settings is open, the timer skips a configuration no check or refresh has succeeded with
@@ -114,183 +113,7 @@ extension AppDelegate {
             logger.debug("Skipping timer refresh: Settings is open with unchecked settings")
             return
         }
-        refreshMenu()
-    }
-
-    func refreshMenu(userInitiated: Bool = false) {
-        logger.debug("Refreshing menu")
-        refreshGeneration += 1
-        let generation = refreshGeneration
-        // What Settings shows about this refresh: the saved configuration and the query it runs.
-        let key = SavedSettings.load().key
-        let query = DefaultQuery.effective(jql)
-        let limit = ResultLimit.parse(jiraClient.maxResults)
-        let instance = jiraClient.instanceType
-        connection.refreshStarted()
-        
-        jiraClient.getIssuesByJql() { result in
-            // A newer refresh has started; its result will replace the menu, so drop this one.
-            guard generation == self.refreshGeneration else {
-                logger.debug("Dropping stale refresh result")
-                return
-            }
-            let response: JiraResponse
-            switch result {
-            case .success(let result):
-                let resp = result.response
-                response = resp
-                self.hasLoadedOnce = true
-                self.notificationGate.recordSuccess()
-                let count = resp.issues?.count ?? 0
-                let isCapped = resp.isLast == false || (resp.total.map { $0 > count } ?? false)
-                self.connection.refreshSucceeded(key: key, query: query, count: count, isCapped: isCapped, limit: limit)
-            case .failure(let error):
-                self.connection.refreshFailed(JiraRequestFailure.classify(error, instance: instance), key: key, query: query)
-                // Always record in the gate so later timer refreshes don't repeat this message.
-                let gateAllows = self.notificationGate.shouldNotify(message: error.localizedDescription, generation: generation)
-                if gateAllows || userInitiated {
-                    sendNotification(body: error.localizedDescription)
-                }
-                // Keep the previous menu and count; only the very first failed load shows an empty menu.
-                if self.hasLoadedOnce { return }
-                response = JiraResponse()
-            }
-            
-            self.statusBarItem.button?.title = response.issues == nil ? String(0) : IssueCountTitle.title(for: response)
-            self.menu.items = self.makeMenuItems(for: response)
-        }
-    }
-    
-    private func makeUpdateItem() -> NSMenuItem? {
-        guard let url = latestReleaseURL else { return nil }
-        let item = NSMenuItem(title: "New version available", action: #selector(self.openLink), keyEquivalent: "")
-        item.representedObject = url
-        return item
-    }
-    
-    /// Builds the complete list of menu items off-screen so the visible menu is replaced in one step.
-    private func makeMenuItems(for resp: JiraResponse) -> [NSMenuItem] {
-        var items: [NSMenuItem] = []
-        
-        if let issues = resp.issues {
-            let issuesByStatus = Dictionary(grouping: issues) { $0.fields.status.name }
-                .sorted { $0.key < $1.key }
-            
-            for (status, issuess) in issuesByStatus {
-                items.append(.separator())
-                items.append(NSMenuItem(title: status, action: nil, keyEquivalent: ""))
-                
-                for issue in issuess {
-                    let issueItem = NSMenuItem(title: "", action: #selector(self.openLink), keyEquivalent: "")
-                    
-                    let issueItemTitle = NSMutableAttributedString(string: "")
-                        .appendString(string: issue.fields.summary.trunc(length: 50))
-                        .appendNewLine()
-                        .appendIcon(iconName: "hash", color: NSColor.gray)
-                        .appendString(string: issue.key, color: NSColor.secondaryLabelColor)
-                        .appendSeparator()
-                        .appendIcon(iconName: "project", color: NSColor.gray)
-                        .appendString(string: issue.fields.assignee?.displayName ?? "Unassigned", color: NSColor.secondaryLabelColor)
-                        .appendSeparator()
-                        .appendString(string: issue.fields.issuetype.name, color: NSColor.secondaryLabelColor)
-                    
-                    issueItem.attributedTitle = issueItemTitle
-                    issueItem.setAccessibilityLabel("\(issue.key), \(issue.fields.summary), \(issue.fields.assignee?.displayName ?? "Unassigned"), \(issue.fields.issuetype.name)")
-                    if issue.fields.summary.count > 50 {
-                        issueItem.toolTip = issue.fields.summary
-                    }
-                    issueItem.representedObject = self.jiraClient.endpoints.browseURL(issueKey: issue.key)
-                    
-                    if let transitions = issue.transitions, !transitions.isEmpty {
-                        let transitionsMenu = NSMenu()
-                        issueItem.submenu = transitionsMenu
-                        let header = NSMenuItem(title: "Transition to...", action: nil, keyEquivalent: "")
-                        transitionsMenu.addItem(header)
-                        for transition in transitions {
-                            let transitionItem = NSMenuItem(title: transition.name, action: #selector(self.transitionIssue), keyEquivalent: "")
-                            transitionItem.representedObject = [issue.key, transition.id]
-                            transitionsMenu.addItem(transitionItem)
-                        }
-                    }
-                    
-                    items.append(issueItem)
-                }
-            }
-        }
-        
-        items.append(.separator())
-        let refreshItem = NSMenuItem(title: "Refresh", action: #selector(self.manualRefresh(_:)), keyEquivalent: "")
-        refreshItem.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: "Refresh")
-        items.append(refreshItem)
-        
-        let openSearchResultsItem = NSMenuItem(title: "Open Search results", action: #selector(self.openSearchResults), keyEquivalent: "")
-        openSearchResultsItem.image = NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: "Open Search results")
-        items.append(openSearchResultsItem)
-        
-        let createNewItem = NSMenuItem(title: "Create issue", action: #selector(self.openCreateNewIssue), keyEquivalent: "")
-        createNewItem.image = NSImage(systemSymbolName: "plus", accessibilityDescription: "Create issue")
-        items.append(createNewItem)
-        
-        items.append(.separator())
-        items.append(NSMenuItem(title: "Preferences...", action: #selector(self.openPreferencesWindow), keyEquivalent: ","))
-        items.append(NSMenuItem(title: "About JiraBar", action: #selector(self.openAboutWindow), keyEquivalent: ""))
-        items.append(NSMenuItem(title: "Quit", action: #selector(self.quit), keyEquivalent: ""))
-        
-        if let updateItem = makeUpdateItem() {
-            items.append(updateItem)
-        }
-        
-        return items
-    }
-    
-    
-    @objc
-    func transitionIssue(_ sender: NSMenuItem) {
-        guard let issueKeyAndTo = sender.representedObject as? [String], issueKeyAndTo.count == 2 else {
-            logger.error("Transition menu item has unexpected payload")
-            return
-        }
-        
-        jiraClient.transitionIssue(issueKey: issueKeyAndTo[0], to: issueKeyAndTo[1]) { result in
-            if case .failure(let error) = result { sendNotification(body: error.localizedDescription) }
-            logger.debug("Refreshing after transition")
-            self.refreshMenu()
-        }
-    }
-    
-    @objc
-    func openSearchResults() {
-        guard let url = jiraClient.endpoints.searchResultsURL(jql: DefaultQuery.effective(jql)) else {
-            logger.error("Invalid Jira configuration, cannot open search results")
-            sendNotification(body: "Invalid Jira configuration")
-            return
-        }
-        NSWorkspace.shared.open(url)
-    }
-    
-    @objc
-    func openCreateNewIssue() {
-        guard let url = jiraClient.endpoints.createIssueURL else {
-            logger.error("Invalid Jira configuration, cannot open create issue page")
-            sendNotification(body: "Invalid Jira configuration")
-            return
-        }
-        NSWorkspace.shared.open(url)
-    }
-    
-    @objc
-    func openLink(_ sender: NSMenuItem) {
-        guard let url = sender.representedObject as? URL else {
-            logger.error("Menu item has no URL to open")
-            return
-        }
-        NSWorkspace.shared.open(url)
-    }
-    
-    /// The menu's "Preferences..." (⌘,) item opens the Settings window.
-    @objc
-    func openPreferencesWindow(_ sender: Any?) {
-        openSettingsWindow(focus: nil)
+        store?.refresh(trigger: .timer)
     }
 
     /// Opens Settings, or brings the open window forward (P13), focusing `focus` when a remedy asks.
@@ -340,12 +163,6 @@ extension AppDelegate {
     }
     
     @objc
-    func quit(_ sender: Any?) {
-        logger.debug("User click Quit")
-        NSApplication.shared.terminate(self)
-    }
-    
-    @objc
     func windowClosed(notification: NSNotification) {
         guard let window = notification.object as? NSWindow else { return }
         if window === settingsWindowController?.window {
@@ -366,15 +183,10 @@ extension AppDelegate {
             return
         }
         GithubClient().getLatestRelease { latestRelease in
-            if let latestRelease = latestRelease {
-                if VersionComparator.isNewer(latestTag: latestRelease.tagName, than: currentVersion) {
-                    self.latestReleaseURL = URL(string: latestRelease.htmlUrl)
-                    // If a menu was already built, append the item now (every rebuild adds it itself).
-                    if !self.menu.items.isEmpty, !self.menu.items.contains(where: { $0.title == "New version available" }),
-                       let updateItem = self.makeUpdateItem() {
-                        self.menu.addItem(updateItem)
-                    }
-                }
+            if let latestRelease = latestRelease,
+               VersionComparator.isNewer(latestTag: latestRelease.tagName, than: currentVersion) {
+                // "New version available" shows last in the window, the gear menu and the secondary menu.
+                self.store?.releaseURL = URL(string: latestRelease.htmlUrl)
             }
         }
     }
@@ -404,14 +216,6 @@ extension AppDelegate {
             fixtureSession = session
             session.start(statusItem: statusBarItem)
         }
-    }
-
-    /// Finder or Spotlight reopen shows the reopen panel, in fixture mode only (§7.1); the real path waits
-    /// for phase 2 and keeps the default behaviour.
-    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        guard let fixtureSession else { return true }
-        fixtureSession.showReopenPanel()
-        return false
     }
 }
 #endif

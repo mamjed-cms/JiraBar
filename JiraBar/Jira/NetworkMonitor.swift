@@ -13,6 +13,7 @@ final class NetworkMonitor {
     private(set) var isSatisfied = true
 
     @ObservationIgnored private let monitor = NWPathMonitor()
+    @ObservationIgnored private var handlers: [@MainActor (Bool) -> Void] = []
 
     private init() {
         monitor.pathUpdateHandler = { path in
@@ -24,7 +25,14 @@ final class NetworkMonitor {
         monitor.start(queue: DispatchQueue(label: "JiraBar.NetworkMonitor", qos: .utility))
     }
 
+    /// Calls `handler` on every change of the path's satisfied state (the issue window's recovery, §2.7.3).
+    func observe(_ handler: @escaping @MainActor (Bool) -> Void) {
+        handlers.append(handler)
+    }
+
     private func update(_ satisfied: Bool) {
-        if isSatisfied != satisfied { isSatisfied = satisfied }
+        guard isSatisfied != satisfied else { return }
+        isSatisfied = satisfied
+        for handler in handlers { handler(satisfied) }
     }
 }
