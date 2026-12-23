@@ -66,5 +66,29 @@ struct PopoverRootView<Model: PopoverModel>: View {
             }
         }
         .frame(width: DesignTokens.Layout.width, height: model.contentHeight)
+        .overlay(alignment: .bottom) {
+            if let notice = model.notice {
+                NoticeRow(text: notice)
+            }
+        }
+    }
+}
+
+/// A brief, non-modal notice at the window's foot: the rail's footnote style on the window material,
+/// divided from the content like the rails above it.
+private struct NoticeRow: View {
+    let text: String
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Divider()
+            Text(text)
+                .font(DesignTokens.TypeRole.rail)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, DesignTokens.Space.m)
+                .padding(.vertical, DesignTokens.Space.s)
+        }
+        .background(.regularMaterial)
     }
 }

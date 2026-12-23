@@ -10,6 +10,9 @@ protocol PopoverModel: AnyObject, Observable {
     /// Computed when the window opens and held while it is open (§2.1 Size).
     var contentHeight: Double { get }
     var releaseURL: URL? { get }
+    /// A brief notice shown at the window's foot, or `nil`. Phase 1 fixtures use it for actions the
+    /// prototype cannot perform; the default is none.
+    var notice: String? { get }
     /// AppKit views the menus pop up from (E7, C3) and the find field that holds focus.
     var anchors: PopoverAnchors { get }
 
@@ -30,4 +33,8 @@ final class PopoverAnchors {
     weak var move: NSView?
     weak var more: NSView?
     weak var find: NSSearchField?
+}
+
+extension PopoverModel {
+    var notice: String? { nil }
 }

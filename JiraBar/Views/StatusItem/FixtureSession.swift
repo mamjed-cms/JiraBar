@@ -20,6 +20,8 @@ final class FixtureSession: PopoverModel, StatusItemControllerDelegate {
     let releaseURL: URL? = URL(string: "https://github.com/mamjed-cms/JiraBar/releases")
     private(set) var summary: PopoverSummary
     private(set) var contentHeight: Double = DesignTokens.Layout.maxHeight
+    /// A brief in-window notice for a route or move the prototype cannot perform; clears after 4 s.
+    private(set) var notice: String?
 
     private var state: FixtureState
     private let scenario: FixtureScenario
@@ -29,6 +31,7 @@ final class FixtureSession: PopoverModel, StatusItemControllerDelegate {
     @ObservationIgnored private var visibleScreenHeight = 800.0
     @ObservationIgnored private var moveTasks: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var transientTasks: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored private var noticeTask: Task<Void, Never>?
 
     init(options: FixtureLaunchOptions) {
         self.options = options
@@ -82,6 +85,7 @@ final class FixtureSession: PopoverModel, StatusItemControllerDelegate {
         switch command {
         case .route(let route):
             logger.info("Fixture route, inert: \(String(describing: route), privacy: .public)")
+            showNotice(unavailable: Self.noticeSubject(for: route))
         case .refresh, .tryAgain:
             refresh()
         }
@@ -94,6 +98,7 @@ final class FixtureSession: PopoverModel, StatusItemControllerDelegate {
     func chooseTransition(_ transition: TransitionOption, forIssue key: String) {
         guard let scripted = scenario.scriptedMove else {
             logger.info("Fixture move, inert: \(key, privacy: .public) via \(transition.name, privacy: .public)")
+            showNotice(unavailable: "Moving an issue")
             return
         }
         let request = FixtureMoveRequest(key: key, transition: transition)
@@ -150,6 +155,8 @@ final class FixtureSession: PopoverModel, StatusItemControllerDelegate {
     /// Find text clears, markers clear (OD4), and the next open re-anchors on the first exception (A11).
     func windowDidClose() {
         selectionBeforeFind = nil
+        noticeTask?.cancel()
+        notice = nil
         update(announce: false) { state in
             state.findText = ""
             state.selection = nil
@@ -181,6 +188,32 @@ final class FixtureSession: PopoverModel, StatusItemControllerDelegate {
     func findField() -> NSSearchField? { anchors.find }
 
     func secondaryMenu() -> NSMenu { PopoverMenus.secondary(commands) }
+
+    // MARK: - Inert-action notice
+
+    /// What the inert route is called in the notice.
+    private static func noticeSubject(for route: Route) -> String {
+        switch route {
+        case .issue, .searchResults, .createIssue: "Opening in Jira"
+        case .settings: "Settings"
+        case .help: "Help"
+        case .about: "About"
+        case .releasePage: "Opening the release page"
+        }
+    }
+
+    /// Never a silent dead click: say the prototype cannot do this, then let the notice go after 4 s.
+    private func showNotice(unavailable subject: String) {
+        let text = "Sample data \u{2014} \(subject) isn't available in the prototype."
+        notice = text
+        if controller?.isWindowShown == true { AccessibilityNotification.Announcement(text).post() }
+        noticeTask?.cancel()
+        noticeTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            self?.notice = nil
+        }
+    }
 
     // MARK: - State changes
 
