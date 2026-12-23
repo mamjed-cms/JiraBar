@@ -54,6 +54,64 @@ struct JiraEndpoints {
         return restURL(version: "2", tail: "issue/\(segment)/transitions")
     }
 
+    // MARK: - Lists for Settings (settings DESIGN §2.4)
+
+    /// Server/Data Center `GET /rest/api/2/myself` (identity check when no `X-AUSERNAME` arrives).
+    var serverMyselfURL: URL? {
+        restURL(version: "2", tail: "myself")
+    }
+
+    /// Cloud: `GET /rest/api/3/project/search?orderBy=name&maxResults=100`, with `query` for a search
+    /// and `keys` (up to 50) for chosen projects not on the first page (P21, A35).
+    /// Server: `GET /rest/api/2/project`, once, filtered locally; `query` and `keys` are ignored.
+    func projectsURL(query: String? = nil, keys: [String] = []) -> URL? {
+        switch instanceType {
+        case .cloud:
+            var items = [URLQueryItem(name: "orderBy", value: "name"), URLQueryItem(name: "maxResults", value: "100")]
+            if let query, !query.isEmpty { items.append(URLQueryItem(name: "query", value: query)) }
+            for key in keys.prefix(50) { items.append(URLQueryItem(name: "keys", value: key)) }
+            return restURL(version: "3", tail: "project/search", queryItems: items)
+        case .server:
+            return restURL(version: "2", tail: "project")
+        }
+    }
+
+    /// `GET /rest/api/{3|2}/issuetype` (P22).
+    var issueTypesURL: URL? {
+        restURL(version: apiVersion, tail: "issuetype")
+    }
+
+    /// Cloud: `GET /rest/api/3/priority/search?maxResults=50&startAt=…`, paged until `isLast` (P23).
+    /// Server: `GET /rest/api/2/priority`.
+    func prioritiesURL(startAt: Int = 0) -> URL? {
+        switch instanceType {
+        case .cloud:
+            restURL(version: "3", tail: "priority/search", queryItems: [
+                URLQueryItem(name: "maxResults", value: "50"),
+                URLQueryItem(name: "startAt", value: String(startAt))
+            ])
+        case .server:
+            restURL(version: "2", tail: "priority")
+        }
+    }
+
+    /// `GET /rest/api/{3|2}/filter/favourite` (P25).
+    var favouriteFiltersURL: URL? {
+        restURL(version: apiVersion, tail: "filter/favourite")
+    }
+
+    /// `GET /rest/api/{3|2}/filter/{id}` for a saved filter in use but not starred (P25).
+    func filterURL(id: Int) -> URL? {
+        guard id > 0 else { return nil }
+        return restURL(version: apiVersion, tail: "filter/\(id)")
+    }
+
+    /// `GET /rest/api/{3|2}/statuscategory` (P24). Settings does not request it (§2.4); it is the
+    /// A39 fallback.
+    var statusCategoriesURL: URL? {
+        restURL(version: apiVersion, tail: "statuscategory")
+    }
+
     // MARK: - Browser URLs
 
     func browseURL(issueKey: String) -> URL? {
@@ -101,8 +159,19 @@ struct JiraEndpoints {
         }
     }
 
-    private func restURL(version: String, tail: String) -> URL? {
-        webURL(path: "/rest/api/\(version)/\(tail)")
+    private func restURL(version: String, tail: String, queryItems: [URLQueryItem] = []) -> URL? {
+        guard !queryItems.isEmpty else { return webURL(path: "/rest/api/\(version)/\(tail)") }
+        let query = queryItems.compactMap { item -> String? in
+            guard let name = Self.encodeComponent(item.name),
+                  let value = Self.encodeComponent(item.value ?? "", allowEmpty: true) else { return nil }
+            return "\(name)=\(value)"
+        }.joined(separator: "&")
+        return webURL(path: "/rest/api/\(version)/\(tail)", percentEncodedQuery: query)
+    }
+
+    /// The host only, for copy (`acme.atlassian.net`); `nil` when the configuration is unusable (F10).
+    var host: String? {
+        baseComponents()?.host?.lowercased()
     }
 
     /// `path` must already be percent-encoded and start with `/`.
