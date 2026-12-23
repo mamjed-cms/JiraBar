@@ -136,7 +136,8 @@ extension AppDelegate {
             }
             let response: JiraResponse
             switch result {
-            case .success(let resp):
+            case .success(let result):
+                let resp = result.response
                 response = resp
                 self.hasLoadedOnce = true
                 self.notificationGate.recordSuccess()
@@ -250,7 +251,8 @@ extension AppDelegate {
             return
         }
         
-        jiraClient.transitionIssue(issueKey: issueKeyAndTo[0], to: issueKeyAndTo[1]) {
+        jiraClient.transitionIssue(issueKey: issueKeyAndTo[0], to: issueKeyAndTo[1]) { result in
+            if case .failure(let error) = result { sendNotification(body: error.localizedDescription) }
             logger.debug("Refreshing after transition")
             self.refreshMenu()
         }

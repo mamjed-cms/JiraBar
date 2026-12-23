@@ -49,6 +49,46 @@ struct JiraRequestFailure: LocalizedError, Sendable {
         ) ?? .unreadable
     }
 
+    /// The shared refresh failure class (§3, §6.2), with the 429 wait and an undecodable 2xx.
+    @MainActor
+    func syncFailure(instance: JiraInstanceType, now: Date = Date()) -> SyncFailure {
+        SyncFailure.classify(
+            statusCode: urlErrorCode == nil ? statusCode : nil,
+            urlErrorCode: urlErrorCode,
+            body: body,
+            usernameHeader: usernameHeader,
+            pathSatisfied: NetworkMonitor.shared.isSatisfied,
+            instance: instance,
+            retryAfter: retryAfter,
+            decodes: decodes,
+            now: now
+        ) ?? .unreadable
+    }
+
+    /// Classifies any error a `JiraClient` call reports into the shared refresh failure.
+    @MainActor
+    static func syncFailure(_ error: any Error, instance: JiraInstanceType) -> SyncFailure {
+        if let failure = error as? JiraRequestFailure { return failure.syncFailure(instance: instance) }
+        if error is JiraClientError { return .invalidConfiguration }
+        return NetworkMonitor.shared.isSatisfied ? .hostUnreachable : .offline
+    }
+
+    /// The move failure class (P15, P17), or `nil` when the error is not a request failure.
+    @MainActor
+    static func moveFailure(_ error: any Error, instance: JiraInstanceType, target: String?) -> MoveFailure {
+        guard let failure = error as? JiraRequestFailure else {
+            return error is JiraClientError ? .notAccepted(code: 0, message: nil) : .lostContact
+        }
+        return MoveOutcome.classify(
+            statusCode: failure.urlErrorCode == nil ? failure.statusCode : nil,
+            urlErrorCode: failure.urlErrorCode,
+            body: failure.body,
+            instance: instance,
+            pathSatisfied: NetworkMonitor.shared.isSatisfied,
+            target: target
+        ) ?? .notAccepted(code: failure.statusCode ?? 0, message: nil)
+    }
+
     /// Classifies any error a `JiraClient` call reports.
     @MainActor
     static func classify(_ error: any Error, instance: JiraInstanceType) -> CheckFailure {

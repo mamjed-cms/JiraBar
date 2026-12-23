@@ -14,6 +14,12 @@ enum JiraClientError: LocalizedError {
     var errorDescription: String? { "Invalid Jira configuration" }
 }
 
+/// One search: the decoded response and the `X-AUSERNAME` header Server sends with it (P19).
+struct JiraSearchResult: Sendable {
+    let response: JiraResponse
+    let usernameHeader: String?
+}
+
 @MainActor
 public class JiraClient {
     @Default(.instanceType) var instanceType
@@ -49,6 +55,36 @@ public class JiraClient {
         }
     }
 
+    /// Whether the configuration has a site and a credential (§3 Unconfigured; the Server placeholder
+    /// host counts as missing). An empty query is not missing (OD-Q7).
+    var configurationStatus: ConfigurationStatus {
+        let hasCredential: Bool = switch (instanceType, serverAuthType) {
+        case (.server, .pat): !activeToken.isEmpty
+        default: !activeToken.isEmpty && !activeUsername.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+        return ConfigurationStatus.evaluate(
+            instance: instanceType, orgName: orgName, jiraHost: jiraHost, hasCredential: hasCredential
+        )
+    }
+
+    /// `{credential}` in copy.
+    var authKind: JiraAuthKind { JiraAuthKind(instance: instanceType, serverAuth: serverAuthType) }
+
+    /// `{site}`: `acme.atlassian.net` or the Server host.
+    var siteName: String {
+        endpoints.host ?? (instanceType == .cloud ? "\(orgName).atlassian.net" : jiraHost)
+    }
+
+    /// The configured email or username; hashed into the snapshot's account signature, never stored plain.
+    var accountLogin: String { activeUsername }
+
+    /// The Server username typed in Settings, used when a search carries no `X-AUSERNAME` (A23).
+    var configuredServerUsername: String? {
+        guard instanceType == .server else { return nil }
+        let name = jiraServerUsername.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? nil : name
+    }
+
     func authHeaders() -> HTTPHeaders {
         HTTPHeaders(JiraAuth.headers(
             instanceType: instanceType,
@@ -58,14 +94,11 @@ public class JiraClient {
         ))
     }
 
-    private func reportInvalidConfiguration(_ what: String) {
-        logger.error("Invalid Jira configuration, skipping request: \(what, privacy: .public)")
-        sendNotification(body: "Invalid Jira configuration")
-    }
-
     // MARK: - API calls
 
-    func getIssuesByJql(completion: @escaping @MainActor @Sendable (Result<JiraResponse, any Error>) -> Void) -> Void {
+    /// The one search per refresh (P1, §6.1): the ranking fields and the transitions, with the
+    /// `X-AUSERNAME` header handed back for the Server identity (P19).
+    func getIssuesByJql(completion: @escaping @MainActor @Sendable (Result<JiraSearchResult, any Error>) -> Void) -> Void {
         guard let url = endpoints.searchURL else {
             // Not notified here: the caller gates background-refresh error notifications.
             logger.error("Invalid Jira configuration, skipping search request")
@@ -74,7 +107,7 @@ public class JiraClient {
         }
         let parameters: [String: any Sendable] = [
             "jql": DefaultQuery.effective(jql),
-            "fields": "id,assignee,summary,status,issuetype,project",
+            "fields": "id,assignee,summary,status,issuetype,project,priority,duedate,updated",
             "expand": "transitions",
             "maxResults": maxResults
         ]
@@ -84,8 +117,9 @@ public class JiraClient {
             .responseDecodable(of: JiraResponse.self, queue: .main) { response in
                 MainActor.assumeIsolated {
                     switch response.result {
-                    case .success(let response):
-                        completion(.success(response))
+                    case .success(let decoded):
+                        let header = response.response?.value(forHTTPHeaderField: "X-AUSERNAME")
+                        completion(.success(JiraSearchResult(response: decoded, usernameHeader: header)))
                     case .failure(let error):
                         logger.error("Request failed: \(error.localizedDescription, privacy: .private)")
                         // Same description as before (notifications are unchanged); Settings reads the details.
@@ -94,10 +128,36 @@ public class JiraClient {
                 }
             }
     }
-    
-    func transitionIssue(issueKey: String, to: String, completion: @escaping @MainActor @Sendable () -> Void) -> Void {
+
+    /// The signed-in user (§2.5): Cloud `GET /rest/api/3/myself` for `accountId` (P18), Server
+    /// `GET /rest/api/2/myself` for `name` (P20). A failure carries its HTTP status (`JiraRequestFailure`).
+    func getMyself(completion: @escaping @MainActor @Sendable (Result<JiraMyself, any Error>) -> Void) {
+        let url = instanceType == .cloud ? endpoints.myselfURL : endpoints.serverMyselfURL
+        guard let url else {
+            completion(.failure(JiraClientError.invalidConfiguration))
+            return
+        }
+        AF.request(url, method: .get, headers: authHeaders())
+            .validate(statusCode: 200..<300)
+            .responseDecodable(of: JiraMyself.self, queue: .main) { response in
+                MainActor.assumeIsolated {
+                    switch response.result {
+                    case .success(let myself):
+                        completion(.success(myself))
+                    case .failure(let error):
+                        logger.error("Identity probe failed: \(error.localizedDescription, privacy: .private)")
+                        completion(.failure(JiraRequestFailure(response: response, error: error)))
+                    }
+                }
+            }
+    }
+
+    /// Moves an issue (P7). The caller classifies a failure (`MoveOutcome.classify`) from the
+    /// `JiraRequestFailure` and decides what to show or notify (§2.7.4, §2.7.5).
+    func transitionIssue(issueKey: String, to: String, completion: @escaping @MainActor @Sendable (Result<Void, any Error>) -> Void) -> Void {
         guard let url = endpoints.transitionsURL(issueKey: issueKey) else {
-            reportInvalidConfiguration("transition URL")
+            logger.error("Invalid Jira configuration, skipping transition request")
+            completion(.failure(JiraClientError.invalidConfiguration))
             return
         }
         let parameters = [
@@ -115,11 +175,10 @@ public class JiraClient {
                 MainActor.assumeIsolated {
                     switch response.result {
                     case .success:
-                        sendNotification(title: "JiraBar", body: "Successfully transitioned issue")
-                        completion()
+                        completion(.success(()))
                     case .failure(let error):
                         logger.error("Request failed: \(error.localizedDescription, privacy: .private)")
-                        sendNotification(body: error.localizedDescription)
+                        completion(.failure(JiraRequestFailure(response: response, error: error)))
                     }
                 }
             }
